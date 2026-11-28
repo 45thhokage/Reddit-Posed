@@ -127,6 +127,10 @@ Everything is stored in your browser. The **Data & Cache** page shows how much s
 
 Lookups are paced to stay under Reddit's rate limit, and results are reused for 30 days by default, so an account is looked up once rather than every time you see it.
 
+![The cache page showing 317 accounts cached for 30 days, using 246 KB of a 50 MB limit, split into account details, recent activity, mod lists and where you've seen accounts](screenshots/shared-cache.png)
+
+*The local cache: 317 accounts kept for 30 days in under 1% of the limit.*
+
 An optional **invite-only** shared cache lets a small group share those results. It needs an invite code from whoever runs it. Without one, everything else works the same, just with direct lookups.
 
 ## Privacy
