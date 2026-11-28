@@ -118,6 +118,7 @@ async function cloudConnect(code) {
     try {
         const res = await fetch(`${CLOUD_URL}/check`, { headers: { authorization: `Bearer ${code}` } });
         if (res.status === 401) return { ok: false, error: 'That code is not valid. Check it, or ask for a new one.' };
+        if (res.status === 429) return { ok: false, error: 'Too many wrong codes have been tried from your network. Wait an hour, then try again.' };
         if (!res.ok) return { ok: false, error: `The shared cache is unavailable (HTTP ${res.status}). Try again later.` };
         const data = await res.json();
         const rpCloud = {
@@ -214,6 +215,15 @@ function queueContributions(entries) {
 // older ones), newest first, capped well under the Worker's daily write limit.
 const SYNC_MAX_AGE_MS = 30 * 86400 * 1000 - 3600 * 1000;
 const SYNC_MAX = 3000;
+// Turns cloudFetch's errors into something a person can act on.
+function syncReason(err) {
+    const m = String(err?.message || '');
+    if (m === 'unauthorized') return 'your invite code no longer works. Ask for a new one.';
+    if (m === 'HTTP 429') return 'the shared cache’s daily limit for your code was reached. Try again tomorrow.';
+    if (/^HTTP 5\d\d$/.test(m)) return 'the shared cache is having trouble. Try again in a few minutes.';
+    if (/^HTTP \d+$/.test(m)) return `the shared cache refused it (${m}). Try again later.`;
+    return 'couldn’t reach the shared cache. Check your connection and try again.';
+}
 async function cloudSync() {
     const cloud = await cloudReady();
     if (!cloud) return { ok: false, error: 'The shared cache is off or not connected.' };
@@ -243,7 +253,7 @@ async function cloudSync() {
             accepted += data.accepted || 0;
         } catch (err) {
             await bumpStat('shared', accepted);
-            return { ok: false, sent: keys.length, accepted, error: `Stopped early: ${err.message}` };
+            return { ok: false, sent: keys.length, accepted, error: `Shared ${accepted} of ${keys.length} accounts, then stopped: ${syncReason(err)}` };
         }
     }
     await bumpStat('shared', accepted);

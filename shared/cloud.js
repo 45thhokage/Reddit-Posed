@@ -8,8 +8,13 @@ const $ = (id) => document.getElementById(id);
 const send = (msg) =>
     new Promise((resolve) =>
         chrome.runtime.sendMessage(msg, (res) => {
-            void chrome.runtime.lastError; // service worker restarting: treat as no answer
-            resolve(res || {});
+            // No answer: usually this page was opened before the extension was
+            // reloaded or updated, so it's talking to a background that's gone.
+            if (chrome.runtime.lastError || !res) {
+                resolve({ ok: false, error: 'Reddit-Posed’s background didn’t answer. Reload this page and try again. If it keeps happening, reload the extension.' });
+                return;
+            }
+            resolve(res);
         })
     );
 

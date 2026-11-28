@@ -94,7 +94,12 @@
     }
 
     async function send(path) {
-        const res = await fetch(ORIGIN + path, { credentials: 'include', headers: { accept: 'application/json' } });
+        let res;
+        try {
+            res = await fetch(ORIGIN + path, { credentials: 'include', headers: { accept: 'application/json' } });
+        } catch {
+            throw new Error('Couldn’t reach Reddit. Check your connection and try again.');
+        }
         updatePace(res);
         if (res.status === 429) {
             coolUntil = Date.now() + 60_000;
@@ -108,8 +113,9 @@
         // must not be cached (or shared with the group) as an account state.
         if (res.status === 404 && isJson) return { __status: 404 };
         if (res.status === 403) throw Object.assign(new Error('Reddit refused the request (HTTP 403). Try again later.'), { code: 403 });
-        if (!res.ok) throw Object.assign(new Error(`Reddit returned HTTP ${res.status}`), { code: res.status });
-        if (!isJson) throw new Error('Reddit returned an unexpected page. Are you signed in?');
+        if (res.status >= 500) throw Object.assign(new Error(`Reddit is having trouble right now (HTTP ${res.status}). Try again in a few minutes.`), { code: res.status });
+        if (!res.ok) throw Object.assign(new Error(`Reddit returned an error (HTTP ${res.status}). Try again later.`), { code: res.status });
+        if (!isJson) throw new Error('Reddit sent back a web page instead of account data. Make sure you’re signed in to Reddit, then try again.');
         return res.json();
     }
 
@@ -569,13 +575,20 @@
             const me = await request('/api/me.json', { priority: true });
             const modhash = document.querySelector('input[name="uh"]')?.value || me?.data?.modhash;
             if (!modhash) throw new Error('Sign in to Reddit to block accounts.');
-            const res = await fetch(`${ORIGIN}/api/block_user`, {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `name=${encodeURIComponent(RP.cleanName(name))}&uh=${encodeURIComponent(modhash)}`
-            });
-            if (!res.ok) throw new Error(`Block failed (HTTP ${res.status}).`);
+            let res;
+            try {
+                res = await fetch(`${ORIGIN}/api/block_user`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `name=${encodeURIComponent(RP.cleanName(name))}&uh=${encodeURIComponent(modhash)}`
+                });
+            } catch {
+                throw new Error('Couldn’t reach Reddit to block this account. Check your connection and try again.');
+            }
+            if (res.status === 429) throw new Error('Reddit is rate limiting requests. Wait a minute, then try blocking again.');
+            if (res.status === 401 || res.status === 403) throw new Error(`Reddit didn’t accept the block (HTTP ${res.status}). Reload the page while signed in, then try again.`);
+            if (!res.ok) throw new Error(`Reddit didn’t block this account (HTTP ${res.status}). Try again, or block them from their profile.`);
             RP.stat('blocks');
             const key = RP.key(name);
             const prev = memory.get(key);
