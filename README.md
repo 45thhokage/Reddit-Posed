@@ -1,0 +1,116 @@
+<p align="center">
+  <img src="icons/icon128.png" width="64" height="64" alt="Reddit-Posed logo">
+</p>
+
+<h1 align="center">Reddit-Posed</h1>
+
+<p align="center">
+  <strong>Context for every account on Reddit.</strong><br>
+  See how old an account is right next to its username, suspended ones too.<br>
+  Open a badge for the full account card, or hide whole kinds of posts from your feed.
+</p>
+
+<p align="center">
+  <a href="https://github.com/45thhokage/Reddit-Posed/releases/latest"><img src="https://img.shields.io/github/v/release/45thhokage/Reddit-Posed?style=for-the-badge&label=Download&color=ff4500" alt="Download the latest release"></a>
+  <img src="https://img.shields.io/badge/Chromium-111%2B-1a73e8?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Works in Chromium 111 or newer">
+  <img src="https://img.shields.io/badge/Manifest-V3-555?style=for-the-badge" alt="Manifest V3">
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-the-badge-shows">Badges</a> ·
+  <a href="#account-cards">Account cards</a> ·
+  <a href="#filters">Filters</a> ·
+  <a href="#shared-cache">Shared cache</a> ·
+  <a href="#privacy">Privacy</a>
+</p>
+
+Reddit-Posed is a free browser extension. It puts an account's age beside every username on Reddit, opens a card with karma, communities, moderator status and recent activity, and lets you hide, highlight, block and tag accounts. No account to create, no ads, no tracking.
+
+**It only shows what Reddit shares.** Missing data stays unknown, and nothing is guessed.
+
+## Install
+
+1. Download `Reddit-Posed.zip` from the [latest release](https://github.com/45thhokage/Reddit-Posed/releases/latest) and unzip it somewhere permanent.
+2. Open `chrome://extensions` (or `vivaldi://extensions`, `edge://extensions`) and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the unzipped folder.
+4. Reload Reddit and **stay signed in**. Reddit refuses these lookups when you're signed out.
+
+Works on Chrome, Edge, Brave, Vivaldi and other Chromium browsers, version 111 or newer, on `www`, `old`, `new` and `sh.reddit.com`.
+
+> [!TIP]
+> To update, copy the new files over the same folder and press **Reload** on the extensions page. Loading from a different folder starts with no tags, so keep the folder where it is.
+
+## What the badge shows
+
+A small pill after each username, like `🎂 3w · 1.2K`.
+
+| Part | What it means |
+| --- | --- |
+| Age | How long the account has existed, including suspended accounts |
+| Karma | Total karma, if you turn it on |
+| Amber | A new account, younger than the age you pick (7 days to 1 year) |
+| Warning icon | The account is suspended or deleted |
+| Your tags | Your own labels, first three then `+n` |
+| Speech bubble | How many comments that account has in the thread. Click to jump to the next one |
+
+Badges appear on posts and comments. You can turn either off, change the size, drop the background, or recolor them with an accent. Right-click any username for **Open Reddit-Posed card**, even where there's no badge.
+
+## Account cards
+
+Click a badge, or rest the pointer on it, to open the card.
+
+- Karma, followers, bio and profile labels such as Premium or NSFW
+- Communities they moderate
+- Recent activity, and how many threads you've seen them in
+- **Hide**, **Block**, **Copy** and **Save** (as an image)
+- Your own tags, which you type in under the name
+
+Cards show how old their data is and have an **Update** button for a fresh look.
+
+## Filters
+
+Hide or highlight posts and comments by what they are, not just who wrote them. Use the filter dock in the bottom-left corner to switch profile, flip between Hide and Highlight, or pause filters in a tab.
+
+| Filter | Matches |
+| --- | --- |
+| Communities | Specific subreddits |
+| Accounts | Specific usernames |
+| Account age | Accounts younger than a set age |
+| Karma | Total, post or comment karma below a number |
+| Account status | Suspended, deleted or shadowbanned authors |
+| Account labels | NSFW profile, Premium, moderator, admin, unverified email |
+| Display name and bio | Words or emoji in profile names and bios |
+| Username patterns | Auto-generated names, trailing digits, your own patterns |
+| Keywords | Words in titles, post text and comments |
+| Domains and URLs | Link posts to a site or an exact URL |
+| Post flair | Words in a post's flair |
+| Your tags | Accounts you tagged, like "bot" or "troll" |
+| Activity patterns | Revived old accounts, hidden activity, old accounts with little karma |
+| Post types | Images, videos, links, polls, NSFW, spoilers, ads |
+
+Keep several profiles, and have a profile apply automatically in chosen communities.
+
+## Your tags
+
+Add personal labels to any account from its card. They never expire and stay until you remove them. They live only in your browser profile, so **export a backup** from the Your Tags page now and then. Importing adds tags and never removes any.
+
+## Shared cache
+
+Lookups are paced to stay under Reddit's rate limit, and results are reused for 30 days by default, so an account is looked up once rather than every time you see it.
+
+An optional **invite-only** shared cache lets a small group share those results. It needs an invite code from whoever runs it. Without one, everything else works the same, just with direct lookups.
+
+## Privacy
+
+Reddit-Posed reads Reddit with your own signed-in session: public profile data, recent activity and moderator lists. Settings, tags and the cache stay in your browser. Turning on the shared cache shares public profile facts, keyed by username, plus your invite code. It never sends your browsing history, what you looked at, or whom you blocked. Full details are on the extension's Shared Cloud Cache page.
+
+## Contribute
+
+[Report a bug or suggest a feature](https://github.com/45thhokage/Reddit-Posed/issues). Include your browser and extension version and the steps to reproduce.
+
+There's no build step. Clone the repo, load the folder as an unpacked extension, and reload it after each change.
+
+---
+
+Inspired by [X-Posed](https://github.com/xaitax/x-account-location-device). Icons by [Lucide](https://lucide.dev).

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reddit-Posed</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header class="top">
+        <img src="../icons/logo.svg" width="30" height="30" alt="">
+        <div class="grow">
+            <h1>Reddit-Posed</h1>
+            <p class="sub" id="sub">Account cards for Reddit</p>
+        </div>
+        <label class="switch" title="Turn Reddit-Posed on or off">
+            <input type="checkbox" id="enabled" aria-label="Enable Reddit-Posed"><span></span>
+        </label>
+    </header>
+
+    <a id="update" class="update" href="#" target="_blank" rel="noopener" hidden></a>
+
+    <form class="search" id="lookupForm" role="search">
+        <span class="search-ico" data-icon="search"></span>
+        <input id="lookup" type="search" placeholder="Look up any username" autocomplete="off" spellcheck="false" aria-label="Look up a Reddit username">
+        <button type="submit" id="lookupGo" aria-label="Look up">Go</button>
+    </form>
+    <section class="result" id="result" aria-live="polite" hidden></section>
+
+    <section class="page" id="page" aria-labelledby="pageTitle">
+        <div class="sec-head"><h2 id="pageTitle">This page</h2><span class="sec-note" id="pageNote"></span></div>
+        <div class="tiles" id="tiles"></div>
+        <p class="muted" id="pageEmpty" hidden></p>
+    </section>
+
+    <section class="profiles" aria-labelledby="profTitle">
+        <div class="sec-head"><h2 id="profTitle">Filters</h2><span class="sec-note" id="profNote"></span></div>
+        <div class="chips" id="profileChips" role="radiogroup" aria-label="Active filter profile"></div>
+        <label class="pause" id="pauseRow" hidden><input type="checkbox" id="pauseTab"><span>Pause filters in this tab</span></label>
+    </section>
+
+    <ul class="status" id="status">
+        <li><span class="dot" id="cloudDot"></span><span id="cloudText">Shared cache</span><button type="button" id="cloudSetup" class="link" hidden>Connect</button></li>
+        <li><span class="dot" id="apiDot"></span><span id="apiText">Reddit API</span></li>
+    </ul>
+
+    <div class="buttons">
+        <button type="button" id="openBlocking">Filters</button>
+        <button type="button" id="openSettings" class="primary">Settings</button>
+    </div>
+
+    <script src="../shared/defaults.js"></script>
+    <script src="../shared/cloud.js"></script>
+    <script src="../content/util.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

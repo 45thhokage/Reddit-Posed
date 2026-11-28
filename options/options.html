@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reddit-Posed Settings</title>
+    <link rel="icon" href="../icons/icon32.png">
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="page">
+    <!-- What's New (after an update, or #whats-new) -->
+    <section class="whats-new" id="whatsNew" aria-labelledby="wn-title" hidden>
+        <button type="button" class="icon-button wn-close" id="wnClose" aria-label="Dismiss what's new"><span data-icon="x"></span></button>
+        <h2 id="wn-title">What’s new in Reddit-Posed <span class="wn-version"></span></h2>
+        <p class="wn-sub">Know who you’re talking to, and keep your feed your way.</p>
+        <div class="wn-features">
+            <section>
+                <h3><span data-icon="contact"></span>A card with a face.</h3>
+                <p>Cards open on the account’s own banner (or a colour unique to them), show a <strong>timeline</strong> from sign-up to today with every recent post and any long silence, and remember <strong>where you’ve seen them</strong> before.</p>
+            </section>
+            <section>
+                <h3><span data-icon="shield"></span>Filters that follow you.</h3>
+                <p>A profile can take over in chosen communities, say “Strict” in r/politics. The new <strong>dock</strong> on Reddit shows what’s hidden and pauses or reveals in a click.</p>
+            </section>
+            <section>
+                <h3><span data-icon="search"></span>Any account, anywhere.</h3>
+                <p>Look anyone up from the toolbar popup, or <strong>right-click</strong> any username link for its card. Pick an accent colour, and back up your tags on their own.</p>
+            </section>
+        </div>
+        <div class="wn-actions">
+            <button type="button" class="btn btn-primary" data-goto="blocking">Try filters</button>
+        </div>
+    </section>
+
+    <header class="top">
+        <div class="brand">
+            <img src="../icons/logo.svg" alt="" width="56" height="56">
+            <div>
+                <span class="brand-name">Reddit-Posed</span>
+                <h1 tabindex="-1">Settings</h1>
+            </div>
+        </div>
+        <p class="autosave">Changes save automatically</p>
+    </header>
+
+    <div class="api-status" id="apiStatus" role="status">
+        <span class="api-icon" data-icon="checkCircle"></span>
+        <span class="api-title" id="apiTitle">Reddit API: OK</span>
+        <span class="api-detail" id="apiDetail">No rate limits active</span>
+    </div>
+
+    <a id="update" class="update" href="#" target="_blank" rel="noopener" hidden></a>
+
+    <div class="layout">
+        <nav class="nav" aria-label="Settings sections">
+            <button type="button" class="nav-item" data-panel="general"><span data-icon="sliders"></span><span>General</span></button>
+            <button type="button" class="nav-item" data-panel="display"><span data-icon="eye"></span><span>Display</span></button>
+            <button type="button" class="nav-item" data-panel="blocking"><span data-icon="shield"></span><span>Blocking</span></button>
+            <button type="button" class="nav-item" data-panel="stats"><span data-icon="chart"></span><span>Statistics</span></button>
+            <button type="button" class="nav-item" data-panel="cloud"><span data-icon="cloud"></span><span>Cloud Cache</span></button>
+            <button type="button" class="nav-item" data-panel="data"><span data-icon="database"></span><span>Data &amp; Cache</span></button>
+            <button type="button" class="nav-item" data-panel="tags"><span data-icon="tag"></span><span>Your Tags</span></button>
+            <button type="button" class="nav-item" data-panel="about"><span data-icon="info"></span><span>About</span></button>
+        </nav>
+
+        <main class="content">
+            <!-- General -->
+            <div class="panel" id="panel-general" hidden>
+                <h2 class="title"><span data-icon="sliders"></span>General</h2>
+                <p class="desc">The essentials for running Reddit-Posed.</p>
+                <div class="group">
+                    <div class="row">
+                        <div class="info"><span class="label">Enable Extension</span><span class="hint">Turn badges, cards and filters on or off everywhere on Reddit.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="enabled" aria-label="Enable Extension"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><label class="label" for="uiTheme">Theme</label><span class="hint">For this page and the popup. Badges and cards follow Reddit’s own light or dark mode.</span></div>
+                        <select class="select" id="uiTheme">
+                            <option value="dark">Dark</option>
+                            <option value="light">Light</option>
+                            <option value="system">Match system</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Open What’s New on Update</span><span class="hint">Open this page with the “What’s New” notes after the extension updates.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="whatsNew" aria-label="Open What's New on Update"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <h3 class="subtitle">Troubleshooting</h3>
+                <p class="section-hint">Turn on detailed logs when you need to investigate a problem.</p>
+                <div class="group indent">
+                    <div class="row">
+                        <div class="info"><span class="label">Debug Mode</span><span class="hint">Log lookups, rate limits and filter matches to the page’s console (F12).</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="debug" aria-label="Debug Mode"><span class="slider"></span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Display -->
+            <div class="panel" id="panel-display" hidden>
+                <h2 class="title"><span data-icon="eye"></span>Display</h2>
+                <p class="desc">Choose what appears beside a username and how you open its card.</p>
+                <h3 class="subtitle">Look</h3>
+                <div class="group indent">
+                    <div class="row">
+                        <div class="info"><span class="label" id="accentLabel">Accent Colour</span><span class="hint">Used by badges, cards, the filter dock, this page and the popup. Each has a shade tuned for light and dark backgrounds.</span></div>
+                        <div class="swatches" id="accentPicker" role="radiogroup" aria-labelledby="accentLabel"></div>
+                    </div>
+                </div>
+                <h3 class="subtitle">Badges</h3>
+                <div class="group indent">
+                    <div class="row preview-row">
+                        <div class="info"><span class="label">Badge preview</span><span class="hint">A three-week-old account with one of your tags.</span></div>
+                        <div class="preview" role="img" id="badgePreviewWrap" aria-label="Badge preview"><span class="preview-handle">u/example</span><span id="badgePreview"></span></div>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Badges</span><span class="hint">A small pill after each username. Click it for the account card.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badges" aria-label="Show Badges"><span class="slider"></span></label>
+                    </div>
+                    <div class="row sub-row">
+                        <div class="info"><span class="label">On Posts</span><span class="hint">Badges beside post authors in feeds and on the post itself.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgesOnPosts" data-needs="badges" aria-label="Badges on posts"><span class="slider"></span></label>
+                    </div>
+                    <div class="row sub-row">
+                        <div class="info"><span class="label">On Comments</span><span class="hint">Badges beside every commenter. Turn off for quieter threads.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgesOnComments" data-needs="badges" aria-label="Badges on comments"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><label class="label" for="badgeSize">Badge Size</label><span class="hint">The size of the icons, text and spacing beside usernames.</span></div>
+                        <select class="select" id="badgeSize" data-setting="badgeSize" data-needs="badges">
+                            <option value="small">Small</option>
+                            <option value="medium">Medium</option>
+                            <option value="large">Large</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Badge Background</span><span class="hint">Turn off the pill background and border for text only.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgeBg" data-needs="badges" aria-label="Show badge background"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Account Age</span><span class="hint">Load ages for usernames on screen, paced to stay under Reddit’s rate limit. Suspended accounts show theirs too.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="autoAge" data-needs="badges" aria-label="Show account age"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Cake Icon</span><span class="hint">The small cake before the age. Warnings (suspended, deleted) always keep their icon.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgeIcon" data-needs="badges" aria-label="Show cake icon"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Karma</span><span class="hint">Total karma after the age, like “3w · 1.2K”.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgeKarma" data-needs="badges" aria-label="Show karma"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Your Tags</span><span class="hint">Your personal tags on badges (first three, then “+n”). They always show on the card.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgeTags" data-needs="badges" aria-label="Show your tags on badges"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><label class="label" for="newDays">Flag New Accounts</label><span class="hint">Badges turn amber for accounts younger than this.</span></div>
+                        <select class="select" id="newDays" data-setting="newDays" data-type="number">
+                            <option value="7">7 days</option>
+                            <option value="30">30 days</option>
+                            <option value="90">90 days</option>
+                            <option value="180">6 months</option>
+                            <option value="365">1 year</option>
+                        </select>
+                    </div>
+                </div>
+                <h3 class="subtitle">Account card</h3>
+                <div class="group indent">
+                    <div class="row">
+                        <div class="info"><span class="label">Open Card on Hover</span><span class="hint">Rest the pointer on a badge to open its card. Clicking still works and keeps it open. Touch always uses tap.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="hoverOpen" aria-label="Open card on hover"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Quick Block Button</span><span class="hint">A one-click “block” beside each badge. It blocks on Reddit right away, with no confirmation.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="quickBlock" aria-label="Quick block button"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Show Last Active</span><span class="hint">When the account last posted or commented. It comes from the cache, so it can be weeks old: hover it to see when it was checked, and use the card’s Update button (↻) for a fresh look.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="showLastActive" aria-label="Show last active"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <h3 class="subtitle">On the page</h3>
+                <div class="group indent">
+                    <div class="row">
+                        <div class="info"><span class="label">Remember Where You See Accounts</span><span class="hint">Cards say how many threads you’ve come across someone in, and where: “Seen by you: 14 threads, mostly in r/news”. Kept on this computer for 6 months, never shared, no extra requests.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="rememberSeen" aria-label="Remember where you see accounts"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Filter Dock</span><span class="hint">A small pill in the bottom-left corner of Reddit while you have filters. It shows what’s hidden on the page and lets you switch profile, flip Hide and Highlight, show everything or pause filters in that tab.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="dock" aria-label="Filter dock"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Comment Count</span><span class="hint">On a comments page, a small speech bubble beside the badge shows how many comments that account has in the thread. Click it to jump to their next comment.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="threadCount" data-needs="badges" aria-label="Comment count in threads"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <p class="note">Filters that hide or highlight posts are in <strong>Blocking</strong>. Right-click any username link on Reddit for <strong>Open Reddit-Posed card</strong>, even where there’s no badge.</p>
+            </div>
+
+            <!-- Blocking (rendered by options.js) -->
+            <div class="panel" id="panel-blocking" hidden></div>
+
+            <!-- Statistics (rendered by options.js) -->
+            <div class="panel" id="panel-stats" hidden></div>
+
+            <!-- Cloud cache -->
+            <div class="panel" id="panel-cloud" hidden>
+                <h2 class="title"><span data-icon="cloud"></span>Shared Cloud Cache <span class="pill">INVITE ONLY</span></h2>
+                <div class="notice">
+                    <span data-icon="alert"></span>
+                    <div>
+                        <strong>Privacy Notice:</strong> The shared cache is a small server for your group, and it only works with an invite code. While it is on,
+                        public profile facts are shared with it, keyed by username: the account’s ID, creation date, karma, follower count, display name, bio,
+                        avatar link, and whether it is NSFW, Premium, a moderator, a Reddit admin, has a verified email, or is suspended or deleted. All of it is
+                        already public on the account’s own Reddit profile. Nothing about <em>you</em> is sent besides your invite code: no browsing history, no
+                        list of what you looked at, and never whether you blocked someone. Switching it off stops both sharing and receiving; direct lookups keep working.
+                    </div>
+                </div>
+
+                <div id="cloudOff">
+                    <p class="section-hint">Paste your invite code once. Each person gets their own, so one can be switched off without affecting anyone else.</p>
+                    <form id="cloudForm" class="code-row">
+                        <input id="cloudCode" class="input mono" placeholder="rp-xxxx-xxxx-xxxx" autocomplete="off" spellcheck="false" aria-label="Invite code">
+                        <button type="submit" class="btn btn-primary" id="cloudConnect">Connect</button>
+                    </form>
+                    <details class="help">
+                        <summary>Where do I get a code?</summary>
+                        <p>From the person who invited you.</p>
+                        <p>If you run the group, open a terminal in the <code>Reddit-Posed-Cache</code> folder and run <code>npm run invite add Name</code>. It prints a new code once. <code>npm run invite list</code> shows who has one.</p>
+                    </details>
+                </div>
+
+                <div id="cloudOn" hidden>
+                    <div class="row">
+                        <div class="info"><span class="label">Enable Shared Cache</span><span class="hint">Share and receive account summaries with your group. Your code is kept while it’s off.</span></div>
+                        <label class="toggle"><input type="checkbox" id="cloudEnabled" aria-label="Enable shared cache"><span class="slider"></span></label>
+                    </div>
+                    <div class="cloud-state">
+                        <span class="dot" id="cloudDot"></span><span id="cloudStateText">Connected</span>
+                        <button type="button" class="link-btn" id="cloudDisconnect">Disconnect</button>
+                    </div>
+                    <div class="stat-grid four">
+                        <div class="stat-cell highlight"><span class="stat-value" id="cloudTotal">—</span><span class="stat-label"><span data-icon="cloud"></span>Total in Cloud</span></div>
+                        <div class="stat-cell"><span class="stat-value" id="cloudLookups">0</span><span class="stat-label">Your Lookups</span></div>
+                        <div class="stat-cell"><span class="stat-value" id="cloudHits">0</span><span class="stat-label">Cache Hits</span></div>
+                        <div class="stat-cell"><span class="stat-value" id="cloudShared">0</span><span class="stat-label">You Contributed</span></div>
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" class="btn" id="cloudSync"><span data-icon="cloud"></span>Sync Local Cache to Cloud</button>
+                        <span class="status-text" id="cloudSyncStatus" role="status"></span>
+                    </div>
+                </div>
+                <p id="cloudError" class="error" role="alert" hidden></p>
+            </div>
+
+            <!-- Data & Cache -->
+            <div class="panel" id="panel-data" hidden>
+                <h2 class="title"><span data-icon="database"></span>Data &amp; Cache</h2>
+                <p class="desc">Manage locally cached account details and back up your settings and filters.</p>
+                <section class="storage" aria-labelledby="sto-title">
+                    <div class="storage-head">
+                        <div>
+                            <h3 class="sr-only" id="sto-title">Storage</h3>
+                            <span class="stat-value big" id="stoUsed">—</span>
+                            <span class="stat-label">used of your <b id="stoLimit">50 MB</b> limit · <span id="cacheUsers">—</span> accounts cached for <span id="cacheDuration">30 days</span></span>
+                        </div>
+                        <span class="sto-pct" id="stoPct"></span>
+                    </div>
+                    <div class="meter" id="stoMeter" role="meter" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100"></div>
+                    <ul class="sto-legend" id="stoLegend"></ul>
+                    <p class="forecast" id="stoForecast"></p>
+                </section>
+                <div class="group">
+                    <div class="row">
+                        <div class="info"><label class="label" for="cacheDays">Keep Account Details</label><span class="hint">How long profiles, recent activity and mod lists are kept and reused. Reddit isn’t asked again about an account in that time, which keeps you well clear of rate limits. Account age never changes; karma and activity can drift, so cards say how old their data is and have an Update button (↻). Suspended and deleted accounts are re-checked daily, because suspensions end.</span></div>
+                        <select class="select" id="cacheDays" data-setting="cacheDays" data-type="number">
+                            <option value="1">1 day</option>
+                            <option value="7">1 week</option>
+                            <option value="14">2 weeks</option>
+                            <option value="30">1 month</option>
+                            <option value="90">3 months</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="info"><label class="label" for="storageMb">Storage Limit</label><span class="hint">The most the cache may take on this computer. Past it, the oldest entries go first. Your settings, filters, tags and hidden accounts never count against it and are never removed. 50 MB holds a month of heavy browsing.</span></div>
+                        <select class="select" id="storageMb" data-setting="storageMb" data-type="number">
+                            <option value="25">25 MB</option>
+                            <option value="50">50 MB</option>
+                            <option value="100">100 MB</option>
+                            <option value="250">250 MB</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="section-hint">Export Data includes all settings, filter profiles, Always Show lists, hidden accounts, your tags, your theme, the shared-cache on/off preference and the local account cache. Statistics and your invite code are not included. Importing replaces settings and filters, adds tags and hidden accounts to the ones you have, and leaves anything missing from older backups as it is.</p>
+                <div class="btn-group">
+                    <button type="button" class="btn" id="clearCache">Clear Cache</button>
+                    <button type="button" class="btn" id="exportData"><span data-icon="download"></span>Export Data</button>
+                    <button type="button" class="btn" id="importData"><span data-icon="upload"></span>Import Data</button>
+                    <input type="file" id="importFile" accept="application/json,.json" hidden>
+                </div>
+                <p class="result" id="dataStatus" role="status" hidden></p>
+            </div>
+
+            <!-- Tags -->
+            <div class="panel" id="panel-tags" hidden>
+                <h2 class="title"><span data-icon="tag"></span>Your Tags <span class="count" id="tagsCount"></span></h2>
+                <p class="desc">Personal labels you add from a card. Only you see them, on badges and cards in this browser.</p>
+                <div class="notice tags-backup">
+                    <span data-icon="info"></span>
+                    <div>
+                        <strong>Tags never expire.</strong> They stay until you remove them, and clearing the cache doesn’t touch them. They live only in this
+                        Chrome profile, though: removing the extension from <code>chrome://extensions</code>, or loading it from a different folder, starts
+                        with none. Export a backup now and then. Importing adds to the tags you have and never removes any.
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-small" id="exportTags"><span data-icon="download" data-size="16"></span>Export tags</button>
+                            <button type="button" class="btn btn-small" id="importTags"><span data-icon="upload" data-size="16"></span>Import tags</button>
+                            <input type="file" id="importTagsFile" accept="application/json,.json" hidden>
+                        </div>
+                    </div>
+                </div>
+                <p class="result" id="tagsStatus" role="status" hidden></p>
+                <div class="list-head">
+                    <div id="tagCloud" class="tag-cloud" aria-label="Filter by tag"></div>
+                    <input id="tagSearch" class="input search" type="search" placeholder="Filter by name or tag" aria-label="Filter tagged accounts">
+                </div>
+                <ul id="tagsList" class="rows"></ul>
+                <p id="tagsEmpty" class="empty">No tags yet. Open a card and type in the tag box under the name.</p>
+            </div>
+
+            <!-- About -->
+            <div class="panel" id="panel-about" hidden>
+                <h2 class="title"><span data-icon="info"></span>About</h2>
+                <p class="desc">Reddit-Posed <span class="version"></span></p>
+                <div class="prose">
+                    <p>Reddit-Posed puts an account’s age beside every username on Reddit, opens a card with karma, communities, moderator status and activity, and lets you hide, highlight, block and tag accounts.</p>
+                    <p>It reads Reddit with your own signed-in session: <code>about.json</code> for profiles, <code>overview.json</code> for recent activity, <code>moderated_subreddits.json</code> for mod lists, and <code>user_data_by_account_ids.json</code> for the creation date and karma of suspended accounts. Reddit now refuses those requests when you are signed out, so stay signed in.</p>
+                    <p>What Reddit does <em>not</em> share about other accounts: when a suspension started or ends, a profile’s country or device, and anything a user hid from their profile. Reddit-Posed won’t guess these.</p>
+                    <p>Lookups are paced to Reddit’s rate limit (the status bar at the top). Badges wait their turn; cards jump the queue. Whatever Reddit returns is kept for the time set under Data &amp; Cache (a month by default), so an account is looked up once, not every time you see it. A card’s Update button (↻) asks again.</p>
+                </div>
+                <p class="note">Icons: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licence). Palette: X-Posed’s Graphite.</p>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../shared/defaults.js"></script>
+<script src="../shared/cloud.js"></script>
+<script src="../content/util.js"></script>
+<script src="../content/styles.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

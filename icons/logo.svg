@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none"><title>Reddit-Posed</title>
+<rect x="4" y="4" width="120" height="120" rx="27" fill="#191C20"/>
+<ellipse cx="64" cy="64" rx="55" ry="18" transform="rotate(-24 64 64)" stroke="#8E5F4E" stroke-width="2.6"/>
+<g transform="translate(64 64) scale(0.86) translate(-64 -64)"><path d="M42 98V30H66A20 20 0 0 1 66 70H42" stroke="#E7E0D6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 70L86 98" stroke="#E7E0D6" stroke-width="14" stroke-linecap="round"/></g>
+<g transform="rotate(-24 64 64)"><path d="M9 64A55 18 0 0 0 119 64" stroke="#191C20" stroke-width="10.6"/><path d="M9 64A55 18 0 0 0 119 64" stroke="#8E5F4E" stroke-width="2.6"/></g>
+<circle cx="111" cy="42" r="6.5" fill="#E2CBA9"/>
+</svg>

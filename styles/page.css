@@ -1,0 +1,49 @@
+/* Page-level rules only. The badge, card and filter bar style themselves inside shadow roots. */
+
+html[data-rp-badges="off"] .rp-badge-host { display: none !important; }
+
+/* Hidden accounts (Hide on the card) and posts a blocking filter hid:
+   gone from feeds. Filtered posts leave a slim "Show" bar (.rp-filter-bar)
+   unless Behavior says to remove them completely. */
+article:has(> shreddit-post[data-rp-hidden]),
+article:has(> shreddit-post[data-rp-hidden]) + hr,
+shreddit-feed > shreddit-post[data-rp-hidden],
+body.listing-page .thing.link[data-rp-hidden],
+article:has(> :is(shreddit-post, shreddit-ad-post)[data-rp-filtered="hide"]),
+article:has(> :is(shreddit-post, shreddit-ad-post)[data-rp-filtered="hide"]) + hr,
+:is(shreddit-post, shreddit-ad-post)[data-rp-filtered="hide"],
+.thing.link[data-rp-filtered="hide"] {
+    display: none !important;
+}
+
+/* Comments: hide only the comment's own text, so replies from other people stay
+   readable. The badge shows "hidden"; a filtered comment shows the slim bar. */
+shreddit-comment[data-rp-hidden] > [slot="comment"],
+.thing.comment[data-rp-hidden] > .entry .usertext-body,
+shreddit-comment[data-rp-filtered="hide"] > [slot="comment"]:not(.rp-filter-bar),
+.thing.comment[data-rp-filtered="hide"] > .entry > form.usertext,
+.thing.comment[data-rp-filtered="hide"] > .entry .usertext-body {
+    display: none !important;
+}
+
+/* Highlight mode: a quiet amber rail and tint (X-Posed's filter colour). */
+:is(shreddit-post, shreddit-ad-post)[data-rp-filtered="highlight"],
+shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
+.thing[data-rp-filtered="highlight"] > .entry {
+    box-shadow: inset 3px 0 0 #c3a06c !important;
+    background-color: rgba(195, 160, 108, .07) !important;
+    border-radius: 6px;
+}
+shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
+.thing[data-rp-filtered="highlight"] > .entry {
+    padding-left: 10px !important;
+}
+
+/* Jumping to a comment (the comment count on badges): a brief tint. */
+shreddit-comment[data-rp-flash] > [slot="commentMeta"],
+shreddit-comment[data-rp-flash] > [slot="comment"],
+.thing[data-rp-flash] > .entry {
+    background-color: rgba(145, 210, 194, .16) !important;
+    border-radius: 6px;
+    transition: background-color .3s;
+}
