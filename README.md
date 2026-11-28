@@ -21,9 +21,17 @@
   <a href="#what-the-badge-shows">Badges</a> ·
   <a href="#account-cards">Account cards</a> ·
   <a href="#filters">Filters</a> ·
+  <a href="#statistics">Statistics</a> ·
+  <a href="#your-data">Your data</a> ·
   <a href="#shared-cache">Shared cache</a> ·
   <a href="#privacy">Privacy</a>
 </p>
+
+<p align="center">
+  <img src="screenshots/account-card.png" width="400" alt="The Reddit-Posed account card open beside a post: account age, karma, timeline, top communities and Hide, Block, Copy and Save buttons">
+</p>
+
+<p align="center"><em>An account card, opened from the badge beside a post author.</em></p>
 
 Reddit-Posed is a free browser extension. It puts an account's age beside every username on Reddit, opens a card with karma, communities, moderator status and recent activity, and lets you hide, highlight, block and tag accounts. No account to create, no ads, no tracking.
 
@@ -43,7 +51,11 @@ Works on Chrome, Edge, Brave, Vivaldi and other Chromium browsers, version 111 o
 
 ## What the badge shows
 
-A small pill after each username, like `🎂 3w · 1.2K`.
+<p align="center">
+  <img src="screenshots/badge.png" width="200" alt="A Reddit-Posed badge, enlarged: a cake icon and an account age of 2 months">
+</p>
+
+A small pill after each username. Click it for the account card.
 
 | Part | What it means |
 | --- | --- |
@@ -72,6 +84,10 @@ Cards show how old their data is and have an **Update** button for a fresh look.
 
 Hide or highlight posts and comments by what they are, not just who wrote them. Use the filter dock in the bottom-left corner to switch profile, flip between Hide and Highlight, or pause filters in a tab.
 
+![The Blocking settings page adding an account labels filter, with a profile picker, Hide and Highlight switch, and options such as Moderator, No verified email and Default avatar](screenshots/filters.png)
+
+*Building a filter on the Blocking page. Filters live in profiles, so you can keep a strict set and a relaxed one.*
+
 | Filter | Matches |
 | --- | --- |
 | Communities | Specific subreddits |
@@ -91,9 +107,21 @@ Hide or highlight posts and comments by what they are, not just who wrote them. 
 
 Keep several profiles, and have a profile apply automatically in chosen communities.
 
+## Statistics
+
+See what Reddit-Posed has done for you and who you've come across. The page has an overview, your filters, and the accounts you've seen: how old they are, and how many are suspended, moderators or on Premium. It comes from your local cache, so it covers what you scrolled past.
+
+![The Statistics page on Accounts seen: 313 accounts in the last 30 days, grouped by account age, with counts of suspended accounts, moderators and Reddit Premium](screenshots/statistics.png)
+
 ## Your tags
 
 Add personal labels to any account from its card. They never expire and stay until you remove them. They live only in your browser profile, so **export a backup** from the Your Tags page now and then. Importing adds tags and never removes any.
+
+## Your data
+
+Everything is stored in your browser. The **Data & Cache** page shows how much space it uses and lets you choose how long account details are kept and how large the cache can grow. Your settings, filters and tags are never removed and never count against the limit. You can clear the cache, or export and import a backup.
+
+![The Data and Cache page: space used out of a 50 MB limit, a breakdown by account details, recent activity and mod lists, and the Keep Account Details and Storage Limit options](screenshots/data-cache.png)
 
 ## Shared cache
 
