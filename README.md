@@ -121,8 +121,6 @@ Add personal labels to any account from its card. They never expire and stay unt
 
 Everything is stored in your browser. The **Data & Cache** page shows how much space it uses and lets you choose how long account details are kept and how large the cache can grow. Your settings, filters and tags are never removed and never count against the limit. You can clear the cache, or export and import a backup.
 
-![The Data and Cache page: space used out of a 50 MB limit, a breakdown by account details, recent activity and mod lists, and the Keep Account Details and Storage Limit options](screenshots/data-cache.png)
-
 ## Shared cache
 
 Lookups are paced to stay under Reddit's rate limit, and results are reused for 30 days by default, so an account is looked up once rather than every time you see it.
