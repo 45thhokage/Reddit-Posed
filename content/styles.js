@@ -125,8 +125,9 @@
     /* Flagged communities: a flag and how many (the card lists them). */
     .fl { display: inline-flex; align-items: center; gap: 2px; color: var(--rp-filter); font-variant-numeric: tabular-nums; }
     .fl:empty { display: none; }
-    /* Coloured by a matching Flagged communities filter: bolder, so it reads at a glance. */
-    .fl[data-colored] svg { fill: currentColor; fill-opacity: .35; }
+    /* Coloured by a matching Flagged communities filter: a solid flag in that colour. */
+    .fl[data-colored] svg { fill: currentColor; fill-opacity: 1; }
+    .fl[data-colored] span { font-weight: 700; }
     .qb {
         box-sizing: border-box; display: inline-flex; align-items: center; gap: 3px; height: 20px; margin-left: 3px; padding: 0 7px;
         border-radius: 999px; border: 1px solid color-mix(in srgb, var(--rp-danger) 30%, transparent);
