@@ -980,8 +980,17 @@
     window.addEventListener('scroll', () => state && schedulePosition(), { capture: true, passive: true });
     window.addEventListener('resize', () => state && schedulePosition(), { passive: true });
 
+    // Flags arrive twice per click (right away, then the saved copy) and in
+    // bursts while SnarkScan labels a thread: redraw once for the lot.
+    let flagRender = 0;
     RP.store.onChange((what) => {
-        if (state && (what === 'hidden' || what === 'settings' || what === 'tags' || what === 'flags')) render();
+        if (state && (what === 'hidden' || what === 'settings' || what === 'tags')) render();
+        if (state && what === 'flags' && !flagRender) {
+            flagRender = setTimeout(() => {
+                flagRender = 0;
+                if (state) render();
+            }, 120);
+        }
     });
 
     RP.card = {

@@ -57,34 +57,38 @@
 
     // Hovering cut-off labels and turning the mouse wheel scrolls them sideways.
     // At either end the wheel scrolls the page as usual. Trackpads and
-    // Shift+wheel already scroll sideways on their own.
+    // Shift+wheel already scroll sideways on their own. The listener sits on
+    // each label row, not the page, so page scrolling stays on the fast path.
     function onWheel(e) {
         if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-        const box = e.target instanceof Element ? e.target.closest(LINE_BOX) : null;
-        if (!box) return;
+        const box = e.currentTarget;
         const max = box.scrollWidth - box.clientWidth;
         if (max <= 1) return;
         const step = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaMode === 2 ? e.deltaY * box.clientWidth : e.deltaY;
-        const next = Math.max(0, Math.min(max, box.scrollLeft + step));
-        if (Math.abs(next - box.scrollLeft) < 0.5) return;
-        box.scrollLeft = next;
+        // Already at that end (within a pixel: zoom can leave scrollLeft a fraction
+        // short of the end forever): let the page scroll instead.
+        if (step > 0 ? box.scrollLeft >= max - 1 : box.scrollLeft <= 1) return;
+        box.scrollLeft = Math.max(0, Math.min(max, box.scrollLeft + step));
         e.preventDefault();
     }
-    document.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    document.addEventListener(
-        'scroll',
-        (e) => {
-            if (e.target instanceof Element && e.target.matches(LINE_BOX)) markClip(e.target);
-        },
-        { passive: true, capture: true }
-    );
+    const wired = new WeakSet();
+    function wire(box) {
+        if (wired.has(box)) return;
+        wired.add(box);
+        box.addEventListener('wheel', onWheel, { passive: false });
+        box.addEventListener('scroll', () => markClip(box), { passive: true });
+    }
 
     function scan() {
         const boxes = document.querySelectorAll('.snark-scan-badge[data-snark-user]');
         if (!boxes.length) return;
         const importing = RP.store.on && RP.store.settings.snarkImport !== false;
+        const found = [];
         for (const box of boxes) {
-            if (box.matches(LINE_BOX)) markClip(box);
+            if (box.matches(LINE_BOX)) {
+                wire(box);
+                markClip(box);
+            }
             if (!importing) continue;
             const sig = box.dataset.signature || box.textContent;
             if (read.get(box) === sig) continue;
@@ -92,8 +96,10 @@
             const user = box.dataset.snarkUser;
             if (!RP.isRealUser(user)) continue;
             const pairs = pairsOf(box);
-            if (pairs.length) RP.store.importSnark(user, pairs);
+            if (pairs.length) found.push([user, pairs]);
         }
+        // One write for the whole page, not one per account.
+        if (found.length) RP.store.importSnark(found);
     }
 
     RP.snark = { scan };

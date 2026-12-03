@@ -2,6 +2,22 @@
 // draw cross-origin images onto a canvas it then reads) and prunes the cache.
 'use strict';
 
+importScripts('shared/flags.js'); // RP_FLAGS: every change to flagged communities
+
+// Flagged communities: Reddit tabs and the settings page send every change
+// here, and they run one at a time, so no edit overwrites another.
+let flagChain = Promise.resolve();
+function editFlags(op) {
+    const run = flagChain.then(async () => {
+        const { rpFlags = {} } = await chrome.storage.local.get('rpFlags');
+        const r = globalThis.RP_FLAGS.apply(rpFlags, op);
+        if (r.changed) await chrome.storage.local.set({ rpFlags });
+        return { ok: true, ...r };
+    });
+    flagChain = run.catch(() => {});
+    return run;
+}
+
 const IMAGE_HOSTS = ['redditmedia.com', 'redditstatic.com', 'redd.it', 'reddit.com'];
 // Local caches: account summaries (c:), recent activity (a:), moderated lists (m:)
 // last Settings → Data & Cache → "Keep account details" (30 days by default).
@@ -285,6 +301,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     switch (msg?.type) {
         case 'rp:image':
             return reply(fetchAsDataUrl(msg.url).then((dataUrl) => ({ ok: true, dataUrl })));
+        case 'rp:flags':
+            return reply(editFlags(msg.op));
         case 'rp:cloudLookup':
             return reply(cloudLookup(msg.keys || []));
         case 'rp:cloudContribute':

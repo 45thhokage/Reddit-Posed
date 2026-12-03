@@ -1550,8 +1550,9 @@ $('importFile').addEventListener('change', async (e) => {
             done.push(`${plural(r.added, 'tag')} for ${plural(r.accounts, 'account')}`);
         }
         if (isObj(data.flags)) {
-            const r = mergeFlags(cur.rpFlags, data.flags);
-            out.rpFlags = r.merged;
+            // The service worker merges them, so a Reddit tab adding flags meanwhile can't be overwritten.
+            const r = await send({ type: 'rp:flags', op: { op: 'merge', flags: data.flags } });
+            if (!r.ok) throw new Error(r.error || 'Couldn’t add the flagged communities.');
             if (r.added) done.push(`${r.added.toLocaleString()} flagged ${r.added === 1 ? 'community' : 'communities'}`);
         }
         if (['dark', 'light', 'system'].includes(data.uiTheme)) {
@@ -1580,33 +1581,6 @@ $('importFile').addEventListener('change', async (e) => {
         dataStatus(err instanceof SyntaxError ? 'That file isn’t valid JSON.' : err.message, false);
     }
 });
-
-/**
- * Flagged communities (card → Top communities): adds the backup's to yours.
- * Never removes one, and skips communities you removed since.
- */
-function mergeFlags(current, incoming) {
-    const merged = { ...(current || {}) };
-    let added = 0;
-    for (const [rawKey, v] of Object.entries(incoming || {})) {
-        const k = String(rawKey).toLowerCase();
-        if (!/^[a-z0-9_-]{1,32}$/.test(k) || ['__proto__', 'constructor', 'prototype'].includes(k) || !v || typeof v.subs !== 'object') continue;
-        const have = Object.hasOwn(merged, k) ? merged[k] : null;
-        const subs = { ...(have?.subs || {}) };
-        const dismissed = Array.isArray(have?.dismissed) ? [...have.dismissed] : [];
-        for (const [sk, x] of Object.entries(v.subs || {})) {
-            const sub = String(sk).toLowerCase();
-            if (!/^[a-z0-9_]{2,21}$/.test(sub) || Object.hasOwn(subs, sub) || dismissed.includes(sub) || !x || typeof x !== 'object') continue;
-            const name = /^[A-Za-z0-9_]{2,21}$/.test(String(x.name || '')) ? x.name : sub;
-            subs[sub] = { name, n: Number.isSafeInteger(x.n) && x.n > 0 ? x.n : null, src: x.src === 'snark' ? 'snark' : 'you', at: Number(x.at) || Date.now() };
-            added++;
-        }
-        if (!Object.keys(subs).length) continue;
-        const name = /^[\w-]{1,32}$/.test(String(have?.name || v.name || '')) ? have?.name || v.name : k;
-        merged[k] = { name, subs, dismissed, at: have?.at || Number(v.at) || Date.now() };
-    }
-    return { merged, added };
-}
 
 // =====================================================================
 // Tags
@@ -1685,14 +1659,13 @@ $('importTagsFile').addEventListener('change', async (e) => {
         // A tags export or a full backup from Data & Cache: both carry `tags`, newer ones `flags` too.
         const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
         if (data?.app !== 'reddit-posed' || (!isObj(data.tags) && !isObj(data.flags))) throw new Error('That file has no Reddit-Posed tags in it.');
-        const { rpTags, rpFlags } = await chrome.storage.local.get(['rpTags', 'rpFlags']);
+        const { rpTags } = await chrome.storage.local.get('rpTags');
         const t = isObj(data.tags) ? mergeTags(rpTags, data.tags) : { added: 0 };
-        const f = isObj(data.flags) ? mergeFlags(rpFlags, data.flags) : { added: 0 };
-        if (!t.added && !f.added) return tagsStatus('Nothing new: you already have every tag and flagged community in that file.');
-        const out = {};
-        if (t.added) out.rpTags = t.merged;
-        if (f.added) out.rpFlags = f.merged;
-        await chrome.storage.local.set(out);
+        if (t.added) await chrome.storage.local.set({ rpTags: t.merged });
+        // Flags go through the service worker, so a Reddit tab adding some meanwhile can't be overwritten.
+        const f = isObj(data.flags) ? await send({ type: 'rp:flags', op: { op: 'merge', flags: data.flags } }) : { ok: true, added: 0, changed: 0 };
+        if (!f.ok) throw new Error(f.error || 'Couldn’t add the flagged communities.');
+        if (!t.added && !f.added) return tagsStatus(f.changed ? 'No new tags or communities. Communities you’d removed stay removed.' : 'Nothing new: you already have every tag and flagged community in that file.');
         const parts = [];
         if (t.added) parts.push(`${plural(t.added, 'tag')} to ${plural(t.accounts, 'account')}${t.fresh ? ` (${t.fresh} newly tagged)` : ''}`);
         if (f.added) parts.push(plural(f.added, 'flagged community').replace(/ys$/, 'ies'));
@@ -1714,22 +1687,13 @@ async function updateTags(key, fn) {
 
 /**
  * Removes flagged communities from an account (all of them when `subs` is
- * null). Ones SnarkScan found are remembered as removed, so its next scan
- * doesn't bring them back: the same as the × on the card.
+ * null). They're remembered as removed, so SnarkScan's next scan doesn't
+ * bring them back: the same as the × on the card. The service worker makes
+ * the change, so it can't overwrite flags a Reddit tab is adding meanwhile.
  */
 async function unflag(key, subs = null) {
-    const { rpFlags = {} } = await chrome.storage.local.get('rpFlags');
-    const entry = rpFlags[key];
-    if (!entry?.subs) return;
-    const left = { ...entry.subs };
-    const dismissed = Array.isArray(entry.dismissed) ? [...entry.dismissed] : [];
-    for (const sub of subs || Object.keys(left)) {
-        if (!left[sub]) continue;
-        if (left[sub].src === 'snark' && !dismissed.includes(sub)) dismissed.push(sub);
-        delete left[sub];
-    }
-    rpFlags[key] = { ...entry, subs: left, dismissed: dismissed.slice(-200), at: Date.now() };
-    await chrome.storage.local.set({ rpFlags });
+    const r = await send({ type: 'rp:flags', op: { op: 'unflag', key, subs } });
+    if (!r.ok) tagsStatus(r.error || 'Couldn’t remove that.', false);
 }
 
 // Communities across every account, most accounts first (Your Tags filter, flagged-filter picker).

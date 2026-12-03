@@ -57,8 +57,9 @@
 
         // ---------- flagged communities (card → Top communities) ----------
         // Yours, or found by the SnarkScan userscript (snark.js). Kept even when
-        // the profile hides its activity. Removing one found by SnarkScan
-        // remembers that, so the next scan doesn't bring it back.
+        // the profile hides its activity, and never removed unless you remove
+        // them; a removed one stays dismissed so the next scan can't bring it
+        // back. The change rules live in shared/flags.js.
         flagsOf(name) {
             return RP.flagList(store.flags.get(RP.key(name)));
         },
@@ -68,92 +69,63 @@
         flagSub(name, sub) {
             const n = cleanSub(sub);
             if (!n) return Promise.resolve();
-            return editFlags(name, (e) => {
-                const k = n.toLowerCase();
-                e.dismissed = e.dismissed.filter((d) => d !== k);
-                if (!e.subs[k]) e.subs[k] = { name: n, n: null, src: 'you', at: Date.now() };
-                else e.subs[k].src = 'you'; // yours now: keeps its count, survives without SnarkScan
-                return true;
-            });
+            return editFlags({ op: 'flag', key: RP.key(name), name: RP.cleanName(name), sub: n });
         },
         unflagSub(name, sub) {
             const k = cleanSub(sub).toLowerCase();
-            return editFlags(name, (e) => {
-                if (!e.subs[k]) return false;
-                if (e.subs[k].src === 'snark' && !e.dismissed.includes(k)) e.dismissed.push(k);
-                delete e.subs[k];
-                return true;
-            });
+            if (!k) return Promise.resolve();
+            return editFlags({ op: 'unflag', key: RP.key(name), subs: [k] });
         },
-        /** Counts SnarkScan shows for an account: [[sub, n], ...]. Writes only when something changed. */
-        importSnark(name, pairs) {
-            const cur = store.flags.get(RP.key(name));
-            const changed = pairs.some(([sub, n]) => {
-                const k = sub.toLowerCase();
-                if (cur?.dismissed.includes(k)) return false;
-                const have = cur?.subs[k];
-                return !have || (Number.isFinite(n) && n > (have.n ?? -1));
-            });
-            if (!changed) return Promise.resolve();
-            return editFlags(name, (e) => {
-                let any = false;
-                for (const [sub, n] of pairs) {
+        /**
+         * What SnarkScan shows on this page: [[name, [[sub, n], ...]], ...].
+         * One write for the lot, and only for accounts with something new.
+         */
+        importSnark(list) {
+            const items = [];
+            for (const [name, pairs] of list) {
+                const cur = store.flags.get(RP.key(name));
+                const fresh = pairs.some(([sub, n]) => {
                     const k = sub.toLowerCase();
-                    if (e.dismissed.includes(k)) continue;
-                    const have = e.subs[k];
-                    if (!have) e.subs[k] = { name: sub, n, src: 'snark', at: Date.now() };
-                    else if (Number.isFinite(n) && n > (have.n ?? -1)) Object.assign(have, { n, at: Date.now() });
-                    else continue;
-                    any = true;
-                }
-                return any;
-            });
+                    if (cur?.dismissed.includes(k)) return false;
+                    const have = cur?.subs[k];
+                    return !have || (Number.isFinite(n) && n > (have.n ?? 0));
+                });
+                if (fresh) items.push({ key: RP.key(name), name: RP.cleanName(name), pairs });
+            }
+            return items.length ? editFlags({ op: 'import', items }, false) : Promise.resolve();
         }
     };
 
     // "r/Foo", "/r/Foo/", "Foo" -> "Foo"; '' if it can't be a community name.
-    function cleanSub(raw) {
-        const n = String(raw || '').trim().replace(/^\/?r\//i, '').replace(/\/.*$/, '');
-        return /^[A-Za-z0-9_]{2,21}$/.test(n) ? n : '';
-    }
+    const cleanSub = globalThis.RP_FLAGS.cleanSub;
     RP.cleanSub = cleanSub;
 
-    // Same one-at-a-time chain as tags. `fn(entry)` edits the entry and says whether it changed.
-    let flagChain = Promise.resolve();
-    function editFlags(name, fn) {
-        flagChain = flagChain
-            .then(async () => {
-                const { rpFlags = {} } = await chrome.storage.local.get('rpFlags');
-                const k = RP.key(name);
-                const e = normFlag(rpFlags[k]) || { subs: {}, dismissed: [] };
-                if (!fn(e)) return;
-                // SnarkScan only knows lowercase names: keep a properly cased one.
-                const shown = RP.cleanName(name);
-                const display = shown === k && rpFlags[k]?.name ? rpFlags[k].name : shown;
-                if (Object.keys(e.subs).length || e.dismissed.length) rpFlags[k] = { name: display, subs: e.subs, dismissed: e.dismissed.slice(-200), at: Date.now() };
-                else delete rpFlags[k];
-                applyFlags(rpFlags);
+    // Every change goes to the service worker, which runs them one at a time
+    // for all tabs and the settings page (background.js → rp:flags). Your own
+    // clicks also apply here right away, so the card redraws without waiting;
+    // the saved copy arrives a moment later through storage.onChanged.
+    function editFlags(op, now = true) {
+        if (now) {
+            const all = Object.fromEntries([...store.flags].map(([k, v]) => [k, structuredClone(v)]));
+            if (globalThis.RP_FLAGS.apply(all, op).changed) {
+                applyFlags(all);
                 emit('flags');
-                await chrome.storage.local.set({ rpFlags });
-            })
-            .catch((err) => console.error('[Reddit-Posed] flags', err));
-        return flagChain;
-    }
-
-    function normFlag(v) {
-        if (!v || typeof v !== 'object') return null;
-        const subs = {};
-        for (const [k, x] of Object.entries(v.subs || {})) {
-            if (x && typeof x === 'object' && cleanSub(k)) subs[k.toLowerCase()] = { name: cleanSub(x.name) || k, n: Number.isFinite(x.n) ? x.n : null, src: x.src === 'snark' ? 'snark' : 'you', at: Number(x.at) || 0 };
+            }
         }
-        return { subs, dismissed: Array.isArray(v.dismissed) ? v.dismissed.map(String) : [] };
+        try {
+            return chrome.runtime.sendMessage({ type: 'rp:flags', op }).catch((err) => console.error('[Reddit-Posed] flags', err));
+        } catch (err) {
+            // The extension was reloaded or updated: this page is out of date until it reloads.
+            console.error('[Reddit-Posed] flags', err);
+            return Promise.resolve();
+        }
     }
 
     function applyFlags(rpFlags) {
         store.flags = new Map(
             Object.entries(rpFlags || {})
-                .map(([k, v]) => [k, normFlag(v)])
-                .filter(([, v]) => v)
+                .filter(([, v]) => v && typeof v === 'object')
+                .map(([k, v]) => [k, globalThis.RP_FLAGS.entryOf(v)])
         );
     }
 
