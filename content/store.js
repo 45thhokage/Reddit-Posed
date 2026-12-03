@@ -104,10 +104,41 @@
     RP.cleanSub = cleanSub;
 
     // Every change goes to the service worker, which runs them one at a time
-    // for all tabs and the settings page (background.js → rp:flags). Your own
-    // clicks also apply here right away, so the card redraws without waiting;
-    // the saved copy arrives a moment later through storage.onChanged.
+    // for all tabs and the settings page (background.js → rp:flags, rp:tags).
+    // Your own clicks also apply here right away, so the card redraws without
+    // waiting; the saved copy arrives a moment later through storage.onChanged.
+    // If the save fails (the extension was reloaded or updated, say), the
+    // change is taken back and the card says so: nothing looks saved that isn't.
+    function save(type, op, what, restore) {
+        const fail = (err) => {
+            console.error('[Reddit-Posed]', what, err);
+            const done = () => {
+                emit(what);
+                emit('saveError');
+            };
+            // The saved copy is the truth; if even that can't be read, undo locally.
+            try {
+                chrome.storage.local
+                    .get(what === 'flags' ? 'rpFlags' : 'rpTags')
+                    .then((r) => (what === 'flags' ? applyFlags(r.rpFlags) : applyTags(r.rpTags)), restore)
+                    .catch(restore)
+                    .finally(done);
+            } catch {
+                // The extension was reloaded: this page can't reach it any more.
+                restore();
+                done();
+            }
+            return { ok: false };
+        };
+        try {
+            return chrome.runtime.sendMessage({ type, op }).then((res) => (res?.ok ? res : fail(res?.error || 'no answer')), fail);
+        } catch (err) {
+            return Promise.resolve(fail(err));
+        }
+    }
+
     function editFlags(op, now = true) {
+        const before = store.flags;
         if (now) {
             const all = Object.fromEntries([...store.flags].map(([k, v]) => [k, structuredClone(v)]));
             if (globalThis.RP_FLAGS.apply(all, op).changed) {
@@ -115,13 +146,7 @@
                 emit('flags');
             }
         }
-        try {
-            return chrome.runtime.sendMessage({ type: 'rp:flags', op }).catch((err) => console.error('[Reddit-Posed] flags', err));
-        } catch (err) {
-            // The extension was reloaded or updated: this page is out of date until it reloads.
-            console.error('[Reddit-Posed] flags', err);
-            return Promise.resolve();
-        }
+        return save('rp:flags', op, 'flags', () => (store.flags = before));
     }
 
     function applyFlags(rpFlags) {
@@ -133,18 +158,13 @@
     }
 
     function editTags(op) {
+        const before = store.tags;
         const all = Object.fromEntries([...store.tags].map(([k, tags]) => [k, { tags: [...tags] }]));
         if (globalThis.RP_TAGS.apply(all, op).changed) {
             applyTags(all);
             emit('tags');
         }
-        try {
-            return chrome.runtime.sendMessage({ type: 'rp:tags', op }).catch((err) => console.error('[Reddit-Posed] tags', err));
-        } catch (err) {
-            // The extension was reloaded or updated: this page is out of date until it reloads.
-            console.error('[Reddit-Posed] tags', err);
-            return Promise.resolve();
-        }
+        return save('rp:tags', op, 'tags', () => (store.tags = before));
     }
 
     function applyTags(rpTags) {

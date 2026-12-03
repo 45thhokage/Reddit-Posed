@@ -988,6 +988,8 @@
     let flagRender = 0;
     RP.store.onChange((what) => {
         if (state && (what === 'hidden' || what === 'settings' || what === 'tags')) render();
+        // A tag or flag couldn't be saved (store.js took it back).
+        if (state && what === 'saveError') notice('That change couldn’t be saved. Reload the page and try again.');
         if (state && what === 'flags' && !flagRender) {
             flagRender = setTimeout(() => {
                 flagRender = 0;

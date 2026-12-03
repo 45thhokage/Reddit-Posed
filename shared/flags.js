@@ -17,8 +17,10 @@
     // "r/Foo", "/r/Foo/", "Foo" -> "Foo"; '' if it can't be a community name.
     const cleanSub = (raw) => {
         const n = String(raw || '').trim().replace(/^\/?r\//i, '').replace(/\/.*$/, '');
-        return SUB.test(n) ? n : '';
+        // "constructor" fits the pattern but would poke at Object's own properties.
+        return SUB.test(n) && !BAD_KEYS.includes(n.toLowerCase()) ? n : '';
     };
+    const has = (o, k) => Object.hasOwn(o, k);
     const validKey = (k) => typeof k === 'string' && /^[a-z0-9_-]{1,32}$/.test(k) && !BAD_KEYS.includes(k);
     const count = (n) => (Number.isSafeInteger(n) && n > 0 ? n : null);
 
@@ -54,7 +56,7 @@
             const e = entryOf(own(all, key));
             const k = n.toLowerCase();
             e.dismissed = e.dismissed.filter((d) => d !== k);
-            if (!e.subs[k]) e.subs[k] = { name: n, n: null, src: 'you', at: Date.now() };
+            if (!has(e.subs, k)) e.subs[k] = { name: n, n: null, src: 'you', at: Date.now() };
             else if (e.subs[k].src === 'you') return 0;
             else e.subs[k].src = 'you'; // yours now: keeps its count
             save(all, key, name, e);
@@ -67,7 +69,7 @@
             const list = Array.isArray(subs) ? subs.map((s) => cleanSub(s).toLowerCase()).filter(Boolean) : Object.keys(e.subs);
             let changed = 0;
             for (const s of list) {
-                if (!e.subs[s]) continue;
+                if (!has(e.subs, s)) continue;
                 if (!e.dismissed.includes(s)) e.dismissed.push(s);
                 delete e.subs[s];
                 changed++;
@@ -99,9 +101,10 @@
                     const k = n.toLowerCase();
                     if (!n || e.dismissed.includes(k)) continue;
                     const c = count(raw);
-                    const have = e.subs[k];
+                    const have = has(e.subs, k) ? e.subs[k] : null;
                     if (!have) e.subs[k] = { name: n, n: c, src: 'snark', at: Date.now() };
-                    else if (c && c > (have.n ?? 0)) Object.assign(have, { n: c, at: Date.now() });
+                    // A higher count keeps the time it was first flagged (Your Tags sorts by it).
+                    else if (c && c > (have.n ?? 0)) have.n = c;
                     else continue;
                     here++;
                 }
@@ -116,6 +119,7 @@
         merge(all, { flags }, out) {
             let changed = 0;
             let added = 0;
+            let skipped = 0;
             for (const [rawKey, v] of Object.entries(flags && typeof flags === 'object' ? flags : {})) {
                 const key = String(rawKey).toLowerCase();
                 if (!validKey(key) || !v || typeof v !== 'object') continue;
@@ -123,20 +127,27 @@
                 const inc = entryOf(v);
                 let here = 0;
                 for (const d of inc.dismissed) {
-                    if (e.subs[d] || e.dismissed.includes(d)) continue;
+                    if (has(e.subs, d) || e.dismissed.includes(d)) continue;
                     e.dismissed.push(d);
                     here++;
                 }
                 for (const [k, x] of Object.entries(inc.subs)) {
-                    if (e.subs[k] || e.dismissed.includes(k)) continue;
+                    if (has(e.subs, k)) continue;
+                    if (e.dismissed.includes(k)) {
+                        skipped++; // you removed it since: it stays removed
+                        continue;
+                    }
                     e.subs[k] = { ...x, at: x.at || Date.now() };
                     here++;
                     added++;
                 }
+                // A restored account keeps the time it was first flagged.
+                if (here && !e.at) e.at = inc.at;
                 if (here) save(all, key, inc.name, e);
                 changed += here;
             }
             out.added = added;
+            out.skipped = skipped;
             return changed;
         }
     };
@@ -146,7 +157,7 @@
      * when it's above 0) and, for a merge, { added }: communities new to you.
      */
     function apply(all, op) {
-        const out = { changed: 0, added: 0 };
+        const out = { changed: 0, added: 0, skipped: 0 };
         if (!op || !Object.hasOwn(OPS, op.op)) return out;
         if ((op.op === 'flag' || op.op === 'unflag') && !validKey(op.key)) return out;
         out.changed = OPS[op.op](all, op, out);

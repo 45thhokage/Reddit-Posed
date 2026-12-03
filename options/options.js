@@ -1641,11 +1641,13 @@ $('importTagsFile').addEventListener('change', async (e) => {
         if (!t.ok) throw new Error(t.error || 'Couldn’t add the tags.');
         const f = isObj(data.flags) ? await send({ type: 'rp:flags', op: { op: 'merge', flags: data.flags } }) : none;
         if (!f.ok) throw new Error(f.error || 'Couldn’t add the flagged communities.');
-        if (!t.changed && !f.added) return tagsStatus(f.changed ? 'No new tags or communities. Communities you’d removed stay removed.' : 'Nothing new: you already have every tag and flagged community in that file.');
+        // Communities in the file that you've removed since stay removed.
+        const kept = f.skipped ? ` ${plural(f.skipped, 'community').replace(/ys$/, 'ies')} you’d removed stayed removed.` : '';
+        if (!t.changed && !f.added) return tagsStatus(`Nothing new: you already have every tag and flagged community in that file.${kept}`);
         const parts = [];
         if (t.changed) parts.push(`${plural(t.changed, 'tag')} to ${plural(t.accounts, 'account')}${t.fresh ? ` (${t.fresh} newly tagged)` : ''}`);
         if (f.added) parts.push(plural(f.added, 'flagged community').replace(/ys$/, 'ies'));
-        tagsStatus(`Added ${parts.join(' and ')}. What you had was kept.`);
+        tagsStatus(`Added ${parts.join(' and ')}. What you had was kept.${kept}`);
     } catch (err) {
         tagsStatus(err instanceof SyntaxError ? 'That file isn’t valid JSON.' : err.message, false);
     }
@@ -1679,7 +1681,10 @@ function parseLabels(text) {
     return out;
 }
 
-/** Adds tags and communities to one account. Returns a short summary ('' if nothing new), or null on an error. */
+/**
+ * Adds tags and communities to one account. Returns { text, full }: a short
+ * summary ('' if nothing new) and whether some tags didn't fit; null on an error.
+ */
 async function addLabels(key, name, text) {
     const { tags, subs, bad } = parseLabels(text);
     if (bad.length) {
@@ -1687,13 +1692,14 @@ async function addLabels(key, name, text) {
         return null;
     }
     let addedTags = 0;
+    let full = false;
     if (tags.length) {
         const r = await tagOp({ op: 'add', key, name, tags });
         if (!r.ok) return null;
         addedTags = r.changed;
         if (r.changed < tags.length) {
             const { rpTags = {} } = await chrome.storage.local.get('rpTags');
-            if ((rpTags[key]?.tags?.length || 0) >= MAX_TAGS) tagsStatus(`u/${name} has the most tags an account can have (${MAX_TAGS}).`, false);
+            full = (rpTags[key]?.tags?.length || 0) >= MAX_TAGS;
         }
     }
     let addedSubs = 0;
@@ -1702,8 +1708,9 @@ async function addLabels(key, name, text) {
         if (!r.ok) return null;
         addedSubs += r.changed;
     }
-    return [addedTags && plural(addedTags, 'tag'), addedSubs && plural(addedSubs, 'community').replace(/ys$/, 'ies')].filter(Boolean).join(' and ');
+    return { text: [addedTags && plural(addedTags, 'tag'), addedSubs && plural(addedSubs, 'community').replace(/ys$/, 'ies')].filter(Boolean).join(' and '), full };
 }
+const FULL_NOTE = ' Some tags didn’t fit: an account can have up to 12 tags.';
 
 // ---------- the list: what's shown ----------
 
@@ -1806,6 +1813,7 @@ function addBox(r) {
             {
                 type: 'button',
                 className: 'add-chip',
+                'data-focus': `addbtn:${r.key}`,
                 title: 'Add a tag or community',
                 'aria-label': `Add a tag or community to u/${r.name}`,
                 onclick: () => {
@@ -1828,7 +1836,7 @@ function addBox(r) {
     inp.addEventListener('keydown', async (e) => {
         if (e.key === 'Escape') {
             tv.adding = null;
-            renderTags();
+            renderTags({ focus: `addbtn:${r.key}` });
         } else if (e.key === 'Enter') {
             e.preventDefault();
             const text = inp.value;
@@ -1838,7 +1846,9 @@ function addBox(r) {
             }
             const done = await addLabels(r.key, r.name, text);
             if (done === null) return;
-            if (tv.adding) tv.adding.draft = '';
+            if (done.full) tagsStatus(`u/${r.name} has the most tags an account can have.${done.text ? ` Added ${done.text}.` : ''}`, false);
+            // Clear only what was sent: keep anything typed while it saved.
+            if (tv.adding?.key === r.key && tv.adding.draft === text) tv.adding.draft = '';
             renderTags({ focus: `add:${r.key}` });
         }
     });
@@ -1855,14 +1865,19 @@ function addBox(r) {
 }
 
 let renderSeq = 0;
+let pendingFocus = ''; // asked for by a draw a newer one replaced
 async function renderTags({ focus = '' } = {}) {
     const my = ++renderSeq;
+    if (focus) pendingFocus = focus;
     const { rpTags = {}, rpFlags = {} } = await chrome.storage.local.get(['rpTags', 'rpFlags']);
-    if (my !== renderSeq) return; // a newer draw is on its way
-    // Keep the caret where you were typing across a redraw.
-    const active = document.activeElement?.dataset?.focus || '';
+    if (my !== renderSeq) return; // a newer draw is on its way, and takes the focus request with it
+    focus = pendingFocus;
+    pendingFocus = '';
+    // Keep focus (and the caret, in a text box) where you were across a redraw.
+    const activeEl = document.activeElement;
+    const active = activeEl?.dataset?.focus || '';
     const keep = focus || active;
-    const caret = active && !focus ? document.activeElement.selectionStart : null;
+    const caret = active && !focus && activeEl.tagName === 'INPUT' ? activeEl.selectionStart : null;
     setKnownSubs(rpFlags);
 
     // One row per account with tags, flagged communities or both.
@@ -1884,20 +1899,26 @@ async function renderTags({ focus = '' } = {}) {
     }
     const all = [...rows.values()];
 
-    // How many accounts each view has (the Show buttons).
-    const counts = { all: all.length, tags: 0, subs: 0, both: 0 };
+    const hasFlags = all.some((r) => r.flags.length);
+    const hasTags = all.some((r) => r.tags.length);
+    // The source only applies while its menu shows (not in Tags, not without communities).
+    const source = hasFlags && tv.view !== 'tags' ? tv.source : 'any';
+    const srcOk = (f) => source === 'any' || f.src === source;
+
+    // How many accounts each view has (the Show buttons), with the source applied.
+    const counts = { all: 0, tags: 0, subs: 0, both: 0 };
     for (const r of all) {
-        if (r.tags.length) counts.tags++;
-        if (r.flags.length) counts.subs++;
-        if (r.tags.length && r.flags.length) counts.both++;
+        const t = r.tags.length > 0;
+        const f = r.flags.some(srcOk);
+        if (t) counts.tags++;
+        if (f) counts.subs++;
+        if (t && f) counts.both++;
+        if (source === 'any' || f) counts.all++;
     }
-    const hasFlags = counts.subs > 0;
-    const hasTags = counts.tags > 0;
 
     // Which kinds of chip this view shows.
     const showTags = tv.view !== 'subs';
     const showSubs = tv.view !== 'tags';
-    const srcOk = (f) => tv.source === 'any' || f.src === tv.source;
 
     // Rows in this view, before the tag, community and search filters.
     const inView = all
@@ -1907,7 +1928,7 @@ async function renderTags({ focus = '' } = {}) {
             if (tv.view === 'subs') return r.shownFlags.length > 0;
             if (tv.view === 'both') return r.tags.length > 0 && r.shownFlags.length > 0;
             // All: a source picked narrows it to accounts with such a community.
-            return tv.source === 'any' || r.shownFlags.length > 0;
+            return source === 'any' || r.shownFlags.length > 0;
         });
 
     // The filter rows count within this view.
@@ -1959,6 +1980,7 @@ async function renderTags({ focus = '' } = {}) {
                 {
                     type: 'button',
                     'aria-pressed': String(tv.view === v),
+                    'data-focus': `view:${v}`,
                     title: VIEW_HINT[v],
                     disabled: v !== 'all' && !counts[v] && tv.view !== v,
                     onclick: () => setView({ view: v })
@@ -1998,6 +2020,7 @@ async function renderTags({ focus = '' } = {}) {
                         style: `--h:${RP.tagHue(label)}`,
                         title: tv.tag === k ? 'Show every tag again' : `Show only accounts tagged “${label}”`,
                         'aria-pressed': String(tv.tag === k),
+                        'data-focus': `tag:${k}`,
                         onclick: () => setView({ tag: tv.tag === k ? '' : k })
                     },
                     el('span', { className: 'ut-t' }, label),
@@ -2021,6 +2044,7 @@ async function renderTags({ focus = '' } = {}) {
                         className: `fchip pick${tv.sub === k ? ' on' : ''}`,
                         title: tv.sub === k ? 'Show every community again' : `Show only accounts flagged in r/${label}`,
                         'aria-pressed': String(tv.sub === k),
+                        'data-focus': `sub:${k}`,
                         onclick: () => setView({ sub: tv.sub === k ? '' : k })
                     },
                     icon('flag', 12),
@@ -2124,7 +2148,10 @@ async function renderTags({ focus = '' } = {}) {
         ...shown.slice(0, tv.limit).map((r) => {
             const { key, name } = r;
             const chips = [...(showTags ? r.tags.map((t) => tagChip(key, name, t)) : []), ...r.shownFlags.map((f) => flagChip(key, name, f)), addBox(r)];
-            const what = [r.tags.length && plural(r.tags.length, 'tag'), r.flags.length && plural(r.flags.length, 'flagged community').replace(/ys$/, 'ies')].filter(Boolean).join(' and ');
+            // The trash removes what this row shows, nothing the view hides.
+            const rowTags = showTags ? r.tags : [];
+            const rowSubs = r.shownFlags.map((f) => f.sub);
+            const what = [rowTags.length && plural(rowTags.length, 'tag'), rowSubs.length && plural(rowSubs.length, 'flagged community').replace(/ys$/, 'ies')].filter(Boolean).join(' and ');
             const id = `row:${key}`;
             const isArmed = tv.armed.id === id;
             return el(
@@ -2135,14 +2162,14 @@ async function renderTags({ focus = '' } = {}) {
                 el('button', {
                     type: 'button',
                     className: `icon-button danger${isArmed ? ' armed' : ''}`,
-                    title: isArmed ? `Click again to remove ${what} from u/${name}` : `Remove everything from u/${name}`,
+                    title: isArmed ? `Click again to remove ${what} from u/${name}` : `Remove the ${what} shown here from u/${name}`,
                     'aria-label': isArmed ? `Confirm: remove ${what} from u/${name}` : `Remove ${what} from u/${name}`,
-                    html: isArmed ? `${svg('trash', 14)}<span>Remove all?</span>` : svg('trash', 16),
+                    html: isArmed ? `${svg('trash', 14)}<span>Remove ${rowTags.length + rowSubs.length === 1 ? 'it' : `these ${rowTags.length + rowSubs.length}`}?</span>` : svg('trash', 16),
                     // First click only arms it: removed tags and communities don't come back on their own.
                     onclick: () =>
                         arm(id, async () => {
-                            if (r.tags.length) await tagOp({ op: 'remove', key, tags: null });
-                            if (r.flags.length) await flagOp({ op: 'unflag', key, subs: null });
+                            if (rowTags.length) await tagOp({ op: 'remove', key, tags: rowTags });
+                            if (rowSubs.length) await flagOp({ op: 'unflag', key, subs: rowSubs });
                         })
                 })
             );
@@ -2183,8 +2210,10 @@ async function renderTags({ focus = '' } = {}) {
         const f = document.querySelector(`[data-focus="${CSS.escape(keep)}"]`);
         if (f) {
             f.focus({ preventScroll: true });
-            const at = caret ?? f.value.length;
-            f.setSelectionRange(at, at);
+            if (f.tagName === 'INPUT') {
+                const at = caret ?? f.value.length;
+                f.setSelectionRange(at, at);
+            }
         }
     }
 }
@@ -2206,11 +2235,13 @@ $('tagAdd').addEventListener('submit', async (e) => {
     const user = RP.cleanName($('tagAddUser').value);
     if (!RP.isRealUser(user)) return tagsStatus('Type a Reddit username, like u/example.', false);
     if (!$('tagAddWhat').value.trim()) return tagsStatus('Type a tag or a community (r/name) to add.', false);
-    const done = await addLabels(RP.key(user), user, $('tagAddWhat').value);
+    const sent = $('tagAddWhat').value;
+    const done = await addLabels(RP.key(user), user, sent);
     if (done === null) return;
-    if (!done) return tagsStatus(`u/${user} already has all of those.`);
-    $('tagAddWhat').value = '';
-    tagsStatus(`Added ${done} to u/${user}.`);
+    // Clear only what was sent: keep anything typed while it saved.
+    if ($('tagAddWhat').value === sent) $('tagAddWhat').value = '';
+    if (!done.text) return tagsStatus(done.full ? `u/${user} has the most tags an account can have (12).` : `u/${user} already has all of those.`, !done.full);
+    tagsStatus(`Added ${done.text} to u/${user}.${done.full ? FULL_NOTE : ''}`, !done.full);
 });
 
 // =====================================================================
