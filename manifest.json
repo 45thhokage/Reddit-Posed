@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reddit-Posed: Account Cards",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Account age by every Reddit username, suspended ones too, plus filters and a card with karma, block, hide and tags.",
   "icons": {
     "16": "icons/icon16.png",

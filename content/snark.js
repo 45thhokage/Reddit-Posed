@@ -6,7 +6,8 @@
 // Nothing is requested from SnarkScan or Reddit here: it only reads the page.
 //
 // It also keeps the labels from crowding out the author line: page.css lets
-// them shrink, and a fade marks where they were cut (the card has them all).
+// them shrink, a fade marks where they were cut, and the mouse wheel scrolls
+// them sideways while hovered (the card has them all).
 (() => {
     'use strict';
     const RP = globalThis.RP;
@@ -39,14 +40,51 @@
         return out;
     }
 
+    const LINE_BOX = '.snark-scan-badge.rcal-labels:not(.rcal-profile-labels)';
+
+    // Mark which side still has labels out of view, so the fade only shows
+    // where something is cut: "start", "end", "both", or nothing.
+    function markClip(box) {
+        const max = box.scrollWidth - box.clientWidth;
+        const left = box.scrollLeft > 1;
+        const right = max > 1 && box.scrollLeft < max - 1;
+        const v = left && right ? 'both' : left ? 'start' : right ? 'end' : null;
+        if (box.getAttribute('data-rp-clip') !== v) {
+            if (v) box.setAttribute('data-rp-clip', v);
+            else box.removeAttribute('data-rp-clip');
+        }
+    }
+
+    // Hovering cut-off labels and turning the mouse wheel scrolls them sideways.
+    // At either end the wheel scrolls the page as usual. Trackpads and
+    // Shift+wheel already scroll sideways on their own.
+    function onWheel(e) {
+        if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+        const box = e.target instanceof Element ? e.target.closest(LINE_BOX) : null;
+        if (!box) return;
+        const max = box.scrollWidth - box.clientWidth;
+        if (max <= 1) return;
+        const step = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaMode === 2 ? e.deltaY * box.clientWidth : e.deltaY;
+        const next = Math.max(0, Math.min(max, box.scrollLeft + step));
+        if (Math.abs(next - box.scrollLeft) < 0.5) return;
+        box.scrollLeft = next;
+        e.preventDefault();
+    }
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    document.addEventListener(
+        'scroll',
+        (e) => {
+            if (e.target instanceof Element && e.target.matches(LINE_BOX)) markClip(e.target);
+        },
+        { passive: true, capture: true }
+    );
+
     function scan() {
         const boxes = document.querySelectorAll('.snark-scan-badge[data-snark-user]');
         if (!boxes.length) return;
         const importing = RP.store.on && RP.store.settings.snarkImport !== false;
         for (const box of boxes) {
-            // Mark labels that ran out of room, so the fade only shows when something is cut.
-            const clipped = box.scrollWidth > box.clientWidth + 1;
-            if (box.hasAttribute('data-rp-clip') !== clipped) box.toggleAttribute('data-rp-clip', clipped);
+            if (box.matches(LINE_BOX)) markClip(box);
             if (!importing) continue;
             const sig = box.dataset.signature || box.textContent;
             if (read.get(box) === sig) continue;
