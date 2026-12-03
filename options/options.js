@@ -1737,7 +1737,10 @@ async function renderTags() {
         // Tags keep their casing of the name; SnarkScan only knows lowercase.
         if (row.name === key && v.name) row.name = v.name;
         row.flags = flags;
-        row.at = Math.max(row.at, v.at || 0);
+        // When the account was first flagged. Older versions restamped `at` on
+        // every change, so the earliest community's time corrects those.
+        const first = Math.min(v.at || Infinity, ...flags.map((f) => f.at || Infinity));
+        row.at = Math.max(row.at, Number.isFinite(first) ? first : 0);
         rows.set(key, row);
     }
     const all = [...rows.values()].sort((a, b) => b.at - a.at);

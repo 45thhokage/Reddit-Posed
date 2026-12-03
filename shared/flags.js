@@ -31,14 +31,16 @@
             subs[s] = { name: cleanSub(x.name) || s, n: count(x.n), src: x.src === 'snark' ? 'snark' : 'you', at: Number(x.at) || 0 };
         }
         const dismissed = [...new Set((Array.isArray(v?.dismissed) ? v.dismissed : []).map((d) => String(d).toLowerCase()).filter((d) => SUB.test(d)))];
-        return { name: typeof v?.name === 'string' ? v.name : '', subs, dismissed };
+        return { name: typeof v?.name === 'string' ? v.name : '', subs, dismissed, at: Number(v?.at) || 0 };
     }
 
     // SnarkScan only knows lowercase names: keep a properly cased one when we have it.
+    // `at` stays when the account was first flagged, so Your Tags (newest
+    // first) doesn't reorder when you add or remove one of its communities.
     function save(all, key, name, e) {
         const given = /^[\w-]{1,32}$/.test(String(name || '')) ? String(name) : '';
         const display = given && given !== key ? given : e.name || given || key;
-        if (Object.keys(e.subs).length || e.dismissed.length) all[key] = { name: display, subs: e.subs, dismissed: e.dismissed, at: Date.now() };
+        if (Object.keys(e.subs).length || e.dismissed.length) all[key] = { name: display, subs: e.subs, dismissed: e.dismissed, at: e.at || Date.now() };
         else delete all[key];
     }
 
