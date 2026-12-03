@@ -356,6 +356,13 @@ textarea.input { width: 100%; min-height: 96px; resize: vertical; line-height: 1
 .fchip a:hover { text-decoration: underline; }
 .fchip em { font-style: normal; opacity: .7; font-variant-numeric: tabular-nums; }
 .fchip .ut-x:hover { background: color-mix(in srgb, var(--fc) 18%, transparent); }
+.fchip[draggable="true"] { cursor: grab; }
+.fchip[draggable="true"]:active { cursor: grabbing; }
+.fchip.dragging { opacity: .4; }
+.fchip[data-drop="before"] { box-shadow: -3px 0 0 var(--accent); }
+.fchip[data-drop="after"] { box-shadow: 3px 0 0 var(--accent); }
+/* The main community (first): a solid flag. */
+.fchip.main [data-icon] svg { fill: currentColor; }
 .fchip.pick { padding: 0 8px 0 7px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; opacity: .8; }
 .fchip.pick:hover { opacity: 1; }
 .fchip.pick.on { opacity: 1; box-shadow: 0 0 0 1.5px var(--fc); }

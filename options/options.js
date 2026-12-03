@@ -806,7 +806,7 @@ function renderEditor() {
             fields.push(
                 field(
                     'Flag colour',
-                    'When this filter matches, the flag on the badge turns this colour instead of showing the filter shield. In Highlight mode, the highlight uses it too.',
+                    'When this filter matches, the flag on the badge turns this colour instead of showing the filter shield. In Highlight mode that’s all it does: the post or comment isn’t highlighted. If several of these filters match, the one for the account’s main community (first on its card) picks the colour.',
                     el('div', { className: 'inline' }, swatches, preview)
                 )
             );
@@ -1823,13 +1823,25 @@ function armButton(id, idle, armedLabel, run) {
     return el('button', { type: 'button', className: `btn btn-small btn-danger${isArmed ? ' armed' : ''}`, onclick: () => arm(id, run) }, icon('trash', 14), isArmed ? armedLabel : idle);
 }
 
-function flagChip(key, owner, f) {
+// With two or more, they can be dragged into order (or moved with Alt+Left/Right).
+// The first is the account's main community: listed first everywhere, and it
+// picks the flag's colour when several Flagged communities filters match.
+function flagChip(key, owner, f, i = 0, count = 1) {
     const by = f.src === 'snark' ? 'Found by SnarkScan' : 'Flagged by you';
+    const sortable = count > 1;
+    const main = sortable && i === 0 && f.main;
+    const tip = [
+        `${by}${f.n ? `: ≥${f.n.toLocaleString()} posts and comments` : ''}`,
+        main ? `Main community for u/${owner}: listed first, and picks the flag’s colour.` : '',
+        sortable ? 'Drag to reorder (or Alt+←/→).' : ''
+    ]
+        .filter(Boolean)
+        .join('\n');
     return el(
         'span',
-        { className: `fchip ${f.src}`, title: `${by}${f.n ? `: ≥${f.n.toLocaleString()} posts and comments` : ''}` },
+        { className: `fchip ${f.src}${main ? ' main' : ''}`, title: tip, ...(sortable ? { draggable: 'true', 'data-flag-sub': f.sub, 'data-flag-key': key } : {}) },
         icon('flag', 12),
-        el('a', { className: 'ut-t', href: `https://www.reddit.com/r/${encodeURIComponent(f.name)}/`, target: '_blank', rel: 'noopener' }, `r/${f.name}`),
+        el('a', { className: 'ut-t', href: `https://www.reddit.com/r/${encodeURIComponent(f.name)}/`, target: '_blank', rel: 'noopener', draggable: 'false', 'data-focus': `flag:${key}:${f.sub}` }, `r/${f.name}`),
         f.n ? el('em', {}, `≥${RP.fmtNum(f.n)}`) : null,
         el('button', { type: 'button', className: 'ut-x', title: `Remove r/${f.name}`, 'aria-label': `Remove flagged community r/${f.name} from u/${owner}`, onclick: () => flagOp({ op: 'unflag', key, subs: [f.sub] }) }, '×')
     );
@@ -1905,6 +1917,19 @@ function addBox(r) {
 
 let renderSeq = 0;
 let pendingFocus = ''; // asked for by a draw a newer one replaced
+// Each row's flagged communities in their full order (the view may show only some).
+const flagOrder = new Map();
+RP.flagDrag($('tagsList'), (parent, shown, moved) => {
+    const key = parent.querySelector('[data-flag-key]')?.dataset.flagKey;
+    const full = flagOrder.get(key);
+    if (!full) return;
+    // Hidden ones (another source) keep their places; the shown ones take the new order.
+    const set = new Set(shown);
+    let i = 0;
+    const subs = full.map((s) => (set.has(s) ? shown[i++] : s));
+    flagOp({ op: 'order', key, subs }).then((r) => r.ok && renderTags({ focus: document.activeElement?.closest?.('[data-flag-sub]') ? `flag:${key}:${moved}` : '' }));
+});
+
 async function renderTags({ focus = '' } = {}) {
     const my = ++renderSeq;
     if (focus) pendingFocus = focus;
@@ -2186,7 +2211,13 @@ async function renderTags({ focus = '' } = {}) {
     $('tagsList').replaceChildren(
         ...shown.slice(0, tv.limit).map((r) => {
             const { key, name } = r;
-            const chips = [...(showTags ? r.tags.map((t) => tagChip(key, name, t)) : []), ...r.shownFlags.map((f) => flagChip(key, name, f)), addBox(r)];
+            flagOrder.set(key, r.flags.map((f) => f.sub));
+            const mainSub = r.flags[0]?.sub;
+            const chips = [
+                ...(showTags ? r.tags.map((t) => tagChip(key, name, t)) : []),
+                ...r.shownFlags.map((f, i) => flagChip(key, name, { ...f, main: f.sub === mainSub }, i, r.shownFlags.length)),
+                addBox(r)
+            ];
             // The trash removes what this row shows, nothing the view hides.
             const rowTags = showTags ? r.tags : [];
             const rowSubs = r.shownFlags.map((f) => f.sub);

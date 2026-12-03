@@ -417,6 +417,13 @@
     .chip.flag.snark { color: var(--rp-filter); border-color: color-mix(in srgb, var(--rp-filter) 45%, transparent); background: var(--rp-filter-soft); }
     .chip.flag.you { color: var(--rp-accent); border-color: var(--rp-accent-line); background: var(--rp-accent-soft); }
     .chip.flag em { color: inherit; opacity: .8; }
+    /* Two or more: drag to reorder. The first (main) one has a solid flag. */
+    .chip.flag[draggable="true"] { cursor: grab; }
+    .chip.flag[draggable="true"]:active { cursor: grabbing; }
+    .chip.flag.dragging { opacity: .4; }
+    .chip.flag[data-drop="before"] { box-shadow: -3px 0 0 var(--rp-accent); }
+    .chip.flag[data-drop="after"] { box-shadow: 3px 0 0 var(--rp-accent); }
+    .chip.flag.main > svg { fill: currentColor; }
     .flag-input {
         flex: 0 1 150px; min-width: 110px; height: 24px; margin: 0; padding: 0 8px; box-sizing: border-box;
         border: 1px dashed var(--rp-border); border-radius: 7px; background: transparent; color: var(--rp-text);

@@ -79,6 +79,10 @@
             if (!k) return Promise.resolve();
             return editFlags({ op: 'unflag', key: RP.key(name), subs: [k] });
         },
+        /** A new order for an account's flagged communities, the main one first. */
+        orderFlags(name, subs) {
+            return editFlags({ op: 'order', key: RP.key(name), subs });
+        },
         /**
          * What SnarkScan shows on this page: [[name, [[sub, n], ...]], ...].
          * One write for the lot, and only for accounts with something new.

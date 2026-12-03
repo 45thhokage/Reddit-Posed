@@ -66,14 +66,14 @@ shreddit-comment[data-rp-filtered="hide"] > details > * > * > [slot="comment"]:n
     display: none !important;
 }
 
-/* Highlight mode: a quiet amber rail and tint (X-Posed's filter colour), or
-   the colour picked for a Flagged communities filter (--rp-hl, filters.js). */
+/* Highlight mode: a quiet amber rail and tint (X-Posed's filter colour).
+   A Flagged communities filter only colours the badge's flag (filters.js). */
 :is(shreddit-post, shreddit-ad-post)[data-rp-filtered="highlight"],
 shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
 shreddit-comment[data-rp-filtered="highlight"] > details > * > * > [slot="comment"],
 .thing[data-rp-filtered="highlight"] > .entry {
-    box-shadow: inset 3px 0 0 var(--rp-hl, #c3a06c) !important;
-    background-color: color-mix(in srgb, var(--rp-hl, #c3a06c) 8%, transparent) !important;
+    box-shadow: inset 3px 0 0 #c3a06c !important;
+    background-color: rgba(195, 160, 108, .07) !important;
     border-radius: 6px;
 }
 shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],

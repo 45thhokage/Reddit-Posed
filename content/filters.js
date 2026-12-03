@@ -367,10 +367,11 @@
                 return (infoCache ||= kind === 'post' ? postInfo(el) : commentInfo(el));
             }
         };
-        // The first rule that matches decides; a Flagged communities rule
-        // that matches as well colours the badge's flag (and the highlight).
+        // The first rule that matches decides. Flagged communities rules that
+        // match colour the badge's flag: the one for the account's main
+        // community (the first in the order you dragged them into) wins.
         let hit = null;
-        let flag = null;
+        const flagHits = [];
         for (const r of prof.rules) {
             if (r.f.scope === 'posts' && kind !== 'post') continue;
             if (r.f.scope === 'comments' && kind !== 'comment') continue;
@@ -378,14 +379,33 @@
             try {
                 if (r.test(ctx)) {
                     hit ||= r;
-                    if (r.f.type === 'flagged') flag = r;
+                    if (r.f.type === 'flagged') flagHits.push(r);
                 }
             } catch (err) {
                 RP.log('filter failed', r.f, err);
             }
-            if (hit && flag) break;
         }
-        return hit ? { mode: prof.mode, rule: hit, flag, profile: prof } : null;
+        return hit ? { mode: prof.mode, rule: hit, flag: flagFor(key, flagHits), profile: prof } : null;
+    }
+
+    // Of the Flagged communities rules that matched, the one whose community
+    // comes first in the account's order. "Any community" counts as the first.
+    function flagFor(key, rules) {
+        if (rules.length < 2) return rules[0] || null;
+        const order = RP.store.flagsOf(key).map((x) => x.sub);
+        const rank = (r) => {
+            if (r.f.any) return 0;
+            const subs = new Set((r.f.subs || []).map((s) => cleanSub(s).toLowerCase()));
+            const i = order.findIndex((s) => subs.has(s));
+            return i < 0 ? order.length : i;
+        };
+        let best = rules[0];
+        let bestRank = rank(best);
+        for (const r of rules.slice(1)) {
+            const k = rank(r);
+            if (k < bestRank) [best, bestRank] = [r, k];
+        }
+        return best;
     }
 
     // ---------- applying ----------
@@ -456,15 +476,16 @@
         let state = '';
         // Hidden ones you chose to see (Show, or the dock's "Show all") stay marked.
         if (res) state = res.mode === 'hide' && !el.__rpRevealed && !tab.revealAll ? 'hide' : 'highlight';
+        // A Flagged communities filter in highlight mode only colours the
+        // badge's flag: the post or comment itself isn't highlighted.
+        if (state === 'highlight' && res.mode === 'highlight' && res.rule.f.type === 'flagged') state = '';
         el.__rpMode = res ? res.mode : null;
         if (state === 'hide') placeBar(el, res);
         else removeBar(el);
         if (state) el.setAttribute('data-rp-filtered', state);
         else el.removeAttribute('data-rp-filtered');
-        // A Flagged communities filter's colour: on the highlight it caused, and the badge's flag.
+        // A matching Flagged communities filter colours the badge's flag.
         const flagColor = res?.flag ? globalThis.RP_FILTERS.flagColor(res.flag.f.color) : '';
-        if (res?.rule.f.type === 'flagged') el.style.setProperty('--rp-hl', flagColor);
-        else el.style.removeProperty('--rp-hl');
 
         // Count each post or comment once.
         if (res && !el.__rpCounted) {

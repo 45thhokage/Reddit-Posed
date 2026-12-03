@@ -78,6 +78,10 @@
         cardEl.addEventListener('mousedown', (e) => {
             if (e.target.closest('.tag-suggest .ut, .mytags button, .chip button')) e.preventDefault();
         });
+        // Drag flagged communities (or Alt+Left/Right) to reorder; the first is the main one.
+        RP.flagDrag(cardEl, (parent, subs) => {
+            if (state) RP.store.orderFlags(state.about?.name || state.name, subs);
+        });
         cardEl.addEventListener('pointerenter', () => clearTimeout(hoverCloseTimer));
         cardEl.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && scheduleHoverClose());
         // Keep Reddit's own listeners (post navigation, hovercards, keyboard shortcuts) out of the card.
@@ -151,8 +155,9 @@
         const flags = RP.store.flagsOf(s.key);
         const flagged = new Set(flags.map((f) => f.sub));
         const counts = new Map(top.map((t) => [t.name.toLowerCase(), t.count]));
+        const sortable = flags.length > 1;
         const flagChips = flags
-            .map((f) => {
+            .map((f, i) => {
                 const recent = counts.get(`r/${f.sub}`);
                 const when = f.at ? `, ${RP.relTime(f.at / 1000)}` : '';
                 const tip =
@@ -160,7 +165,13 @@
                         ? `SnarkScan: at least ${RP.fmtNum(f.n)} archived posts and comments in r/${f.name}${when}. Activity alone doesn’t show what someone believes.`
                         : `Flagged by you${when}`;
                 const num = f.n != null ? `≥${RP.fmtCompact(f.n)}` : recent ? String(recent) : '';
-                return `<span class="chip flag ${f.src}" title="${esc(tip + (recent ? `\n${recent} of their last ${act.total} posts and comments` : ''))}">${icon('flag', 12)}<a href="${esc(`${ORIGIN}/r/${f.name}/`)}" target="_blank" rel="noopener"><span>r/${esc(f.name)}</span></a>${
+                const main = sortable && i === 0;
+                const more = [recent ? `${recent} of their last ${act.total} posts and comments` : '', main ? 'Main community: listed first, and picks the flag’s colour.' : '', sortable ? 'Drag to reorder (or Alt+←/→).' : '']
+                    .filter(Boolean)
+                    .map((t) => `\n${t}`)
+                    .join('');
+                const drag = sortable ? ` draggable="true" data-flag-sub="${esc(f.sub)}"` : '';
+                return `<span class="chip flag ${f.src}${main ? ' main' : ''}"${drag} title="${esc(tip + more)}">${icon('flag', 12)}<a href="${esc(`${ORIGIN}/r/${f.name}/`)}" target="_blank" rel="noopener" draggable="false"><span>r/${esc(f.name)}</span></a>${
                     num ? `<em>${esc(num)}</em>` : ''
                 }<button type="button" data-act="unflag" data-sub="${esc(f.sub)}" title="Remove flag" aria-label="Remove flag r/${esc(f.name)}">${icon('x', 11)}</button></span>`;
             })
@@ -502,6 +513,8 @@
         const focused = root.activeElement;
         const typingIn = !focused ? '' : focused === oldInput ? '.tag-input' : focused === oldFlag ? '.flag-input' : '';
         const typing = typingIn ? { start: focused.selectionStart, end: focused.selectionEnd } : null;
+        // A flagged community moved with Alt+Left/Right keeps the focus.
+        const focusFlag = focused?.closest?.('[data-flag-sub]')?.dataset.flagSub || '';
         if (oldInput) s.tagDraft = oldInput.value;
         if (oldFlag) s.flagDraft = oldFlag.value;
         const scrollTop = cardEl.querySelector('.scroll')?.scrollTop || 0;
@@ -578,6 +591,7 @@
             refocus.focus({ preventScroll: true });
             refocus.setSelectionRange(typing.start, typing.end);
         }
+        if (focusFlag) cardEl.querySelector(`[data-flag-sub="${CSS.escape(focusFlag)}"] a`)?.focus({ preventScroll: true });
         paintSuggest();
         schedulePosition();
     }

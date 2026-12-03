@@ -114,8 +114,15 @@
     };
     // Flagged communities of one account (rpFlags[key]), most active first:
     // [{ sub (lowercase), name, n (SnarkScan's count or null), src: 'snark' | 'you', at }].
-    RP.flagList = (entry) =>
-        Object.entries(entry?.subs || {})
+    // An account's flagged communities: the order you dragged them into
+    // first (the main one leads), then biggest count, then by name.
+    RP.flagList = (entry) => {
+        const order = Array.isArray(entry?.order) ? entry.order.map((s) => String(s).toLowerCase()) : [];
+        const rank = (s) => {
+            const i = order.indexOf(s);
+            return i < 0 ? order.length : i;
+        };
+        return Object.entries(entry?.subs || {})
             .filter(([k, v]) => v && typeof v === 'object' && /^[A-Za-z0-9_]{2,21}$/.test(k))
             .map(([k, v]) => ({
                 sub: k.toLowerCase(),
@@ -124,7 +131,85 @@
                 src: v.src === 'snark' ? 'snark' : 'you',
                 at: Number(v.at) || 0
             }))
-            .sort((a, b) => (b.n ?? -1) - (a.n ?? -1) || a.sub.localeCompare(b.sub));
+            .sort((a, b) => rank(a.sub) - rank(b.sub) || (b.n ?? -1) - (a.n ?? -1) || a.sub.localeCompare(b.sub));
+    };
+
+    // Drag an account's flagged communities into a new order (the card and
+    // Settings → Your Tags), or move the focused one with Alt+Left/Right.
+    // Items carry data-flag-sub and draggable="true" and sit in one parent;
+    // onOrder(parent, subs, moved) gets that parent's subs in their new order.
+    RP.flagDrag = (root, onOrder) => {
+        const ITEM = '[data-flag-sub][draggable="true"]';
+        const at = (e) => {
+            const t = e.target;
+            return (t?.nodeType === 3 ? t.parentElement : t)?.closest?.(ITEM) || null;
+        };
+        const subsIn = (parent) => [...parent.children].filter((n) => n.matches(ITEM)).map((n) => n.dataset.flagSub);
+        const clear = () => {
+            for (const n of root.querySelectorAll('[data-drop]')) n.removeAttribute('data-drop');
+        };
+        // Moves the chips on screen at once (they sit side by side), keeping
+        // focus on the one you're moving; the saved order redraws them after.
+        const place = (parent, list, moved) => {
+            const items = [...parent.children].filter((n) => n.matches(ITEM));
+            const by = new Map(items.map((n) => [n.dataset.flagSub, n]));
+            const after = items[items.length - 1].nextSibling;
+            const active = root.getRootNode().activeElement;
+            for (const sub of list) if (by.has(sub)) parent.insertBefore(by.get(sub), after);
+            if (active && parent.contains(active)) active.focus({ preventScroll: true });
+            onOrder(parent, list, moved);
+        };
+        let dragged = null;
+        root.addEventListener('dragstart', (e) => {
+            const it = at(e);
+            if (!it) return;
+            dragged = it;
+            it.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `r/${it.dataset.flagSub}`);
+        });
+        root.addEventListener('dragover', (e) => {
+            const it = dragged && at(e);
+            if (!it || it.parentElement !== dragged.parentElement) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const r = it.getBoundingClientRect();
+            const side = it === dragged ? '' : e.clientX < r.left + r.width / 2 ? 'before' : 'after';
+            if ((it.dataset.drop || '') !== side) {
+                clear();
+                if (side) it.dataset.drop = side;
+            }
+        });
+        root.addEventListener('drop', (e) => {
+            const it = dragged && at(e);
+            if (!it || it.parentElement !== dragged.parentElement) return;
+            e.preventDefault();
+            const side = it.dataset.drop;
+            const moved = dragged.dataset.flagSub;
+            clear();
+            if (!side) return;
+            const list = subsIn(it.parentElement).filter((s) => s !== moved);
+            list.splice(list.indexOf(it.dataset.flagSub) + (side === 'after' ? 1 : 0), 0, moved);
+            place(it.parentElement, list, moved);
+        });
+        root.addEventListener('dragend', () => {
+            dragged?.classList.remove('dragging');
+            dragged = null;
+            clear();
+        });
+        root.addEventListener('keydown', (e) => {
+            if (!e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+            const it = at(e);
+            if (!it) return;
+            const list = subsIn(it.parentElement);
+            const i = list.indexOf(it.dataset.flagSub);
+            const j = i + (e.key === 'ArrowLeft' ? -1 : 1);
+            e.preventDefault(); // Alt+Left would otherwise go back a page
+            if (j < 0 || j >= list.length) return;
+            [list[i], list[j]] = [list[j], list[i]];
+            place(it.parentElement, list, it.dataset.flagSub);
+        });
+    };
 
     RP.tagChip = (tag, extra = '') =>
         `<span class="ut" style="--h:${RP.tagHue(tag)}" title="${RP.esc(tag)}"><span class="ut-t">${RP.esc(tag)}</span>${extra}</span>`;

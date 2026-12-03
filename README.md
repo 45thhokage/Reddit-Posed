@@ -104,7 +104,7 @@ Hide or highlight posts and comments by what they are, not just who wrote them. 
 | Domains and URLs | Link posts to a site or an exact URL |
 | Post flair | Words in a post's flair |
 | Your tags | Accounts you tagged, like "bot" or "troll" |
-| Flagged communities | Accounts flagged in communities you pick, or in any community. Pick a colour and matching accounts get a flag in that colour instead of the filter shield; in highlight mode the highlight takes the colour too |
+| Flagged communities | Accounts flagged in communities you pick, or in any community. Pick a colour and matching accounts get a solid flag in that colour instead of the filter shield. In highlight mode that is all it does: the post or comment itself is not highlighted |
 | Activity patterns | Revived old accounts, hidden activity, old accounts with little karma |
 | Post types | Images, videos, links, polls, NSFW, spoilers, ads |
 
@@ -126,6 +126,7 @@ The Your Tags page lists each account's tags and **flagged communities** togethe
 - Click a tag or a community above the list to show only those accounts. From there, turn it into a filter, rename a tag on every account, or remove it from everyone.
 - Add tags or communities to anyone, from the **Add** row at the top or the **+** at the end of a row. Type `r/name` for a community; anything else is a tag.
 - Search names, tags and communities. Long lists load 100 accounts at a time.
+- Drag an account's communities into order, here or on its card (or press Alt+Left/Right on one). The first is its main community, shown with a solid flag: it is listed first everywhere, and when several Flagged communities filters match, its filter picks the colour of the badge's flag.
 - Removing everything for an account, or a tag or community from everyone, takes two clicks, so nothing goes by accident.
 
 Flagged communities never expire either, and the tags export carries them.

@@ -1,8 +1,12 @@
 // Flagged communities (card → Top communities): every change to rpFlags.
 //
-// rpFlags = { user (lowercase): { name, subs: { sub (lowercase): { name, n, src, at } }, dismissed: [sub], at } }
+// rpFlags = { user (lowercase): { name, subs: { sub (lowercase): { name, n, src, at } }, order: [sub], dismissed: [sub], at } }
 //   n          SnarkScan's count ("≥N"), or null
 //   src        'snark' (found by the SnarkScan userscript) or 'you'
+//   order      the order you dragged them into: the first is the account's
+//              main community (listed first, and it picks the flag's colour
+//              when several Flagged communities filters match). Ones not in
+//              it follow, biggest count first.
 //   dismissed  communities you removed: SnarkScan's scans never add them back
 //
 // The service worker runs every change one at a time (background.js →
@@ -33,7 +37,8 @@
             subs[s] = { name: cleanSub(x.name) || s, n: count(x.n), src: x.src === 'snark' ? 'snark' : 'you', at: Number(x.at) || 0 };
         }
         const dismissed = [...new Set((Array.isArray(v?.dismissed) ? v.dismissed : []).map((d) => String(d).toLowerCase()).filter((d) => SUB.test(d)))];
-        return { name: typeof v?.name === 'string' ? v.name : '', subs, dismissed, at: Number(v?.at) || 0 };
+        const order = [...new Set((Array.isArray(v?.order) ? v.order : []).map((d) => String(d).toLowerCase()).filter((d) => has(subs, d)))];
+        return { name: typeof v?.name === 'string' ? v.name : '', subs, order, dismissed, at: Number(v?.at) || 0 };
     }
 
     // SnarkScan only knows lowercase names: keep a properly cased one when we have it.
@@ -42,8 +47,11 @@
     function save(all, key, name, e) {
         const given = /^[\w-]{1,32}$/.test(String(name || '')) ? String(name) : '';
         const display = given && given !== key ? given : e.name || given || key;
-        if (Object.keys(e.subs).length || e.dismissed.length) all[key] = { name: display, subs: e.subs, dismissed: e.dismissed, at: e.at || Date.now() };
-        else delete all[key];
+        const order = e.order.filter((s) => has(e.subs, s));
+        if (Object.keys(e.subs).length || e.dismissed.length) {
+            all[key] = { name: display, subs: e.subs, dismissed: e.dismissed, at: e.at || Date.now() };
+            if (order.length) all[key].order = order;
+        } else delete all[key];
     }
 
     const own = (all, key) => (Object.hasOwn(all, key) ? all[key] : null);
@@ -76,6 +84,16 @@
             }
             if (changed) save(all, key, '', e);
             return changed;
+        },
+        // You dragged them into a new order (card or Your Tags): subs = all of
+        // them, the main one first. Ones that aren't flagged are skipped.
+        order(all, { key, subs }) {
+            const e = entryOf(own(all, key));
+            const list = [...new Set((Array.isArray(subs) ? subs : []).map((s) => cleanSub(s).toLowerCase()).filter((s) => s && has(e.subs, s)))];
+            if (!list.length || list.join('|') === e.order.join('|')) return 0;
+            e.order = list;
+            save(all, key, '', e);
+            return 1;
         },
         // Removes one community from every account (Your Tags → "Remove from
         // everyone"). Each removal is dismissed, like the ×.
@@ -141,8 +159,13 @@
                     here++;
                     added++;
                 }
-                // A restored account keeps the time it was first flagged.
+                // A restored account keeps the time it was first flagged, and
+                // its order if you hadn't set one here.
                 if (here && !e.at) e.at = inc.at;
+                if (!e.order.length && inc.order.length) {
+                    e.order = inc.order;
+                    here++;
+                }
                 if (here) save(all, key, inc.name, e);
                 changed += here;
             }
@@ -159,7 +182,7 @@
     function apply(all, op) {
         const out = { changed: 0, added: 0, skipped: 0 };
         if (!op || !Object.hasOwn(OPS, op.op)) return out;
-        if ((op.op === 'flag' || op.op === 'unflag') && !validKey(op.key)) return out;
+        if ((op.op === 'flag' || op.op === 'unflag' || op.op === 'order') && !validKey(op.key)) return out;
         out.changed = OPS[op.op](all, op, out);
         if (op.op !== 'merge') out.added = out.changed;
         return out;
