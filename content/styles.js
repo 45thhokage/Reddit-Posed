@@ -122,6 +122,9 @@
     .ut { height: 14px; font: 600 10px/1 var(--rp-font); }
     .utags { display: inline-flex; gap: 3px; min-width: 0; }
     .utags:empty { display: none; }
+    /* Flagged communities: a flag and how many (the card lists them). */
+    .fl { display: inline-flex; align-items: center; gap: 2px; color: var(--rp-filter); font-variant-numeric: tabular-nums; }
+    .fl:empty { display: none; }
     .qb {
         box-sizing: border-box; display: inline-flex; align-items: center; gap: 3px; height: 20px; margin-left: 3px; padding: 0 7px;
         border-radius: 999px; border: 1px solid color-mix(in srgb, var(--rp-danger) 30%, transparent);

@@ -17,6 +17,7 @@
         badgeIcon: true, // cake / person icon before the age
         badgeKarma: false, // total karma after the age
         badgeTags: true, // your personal tags on badges
+        badgeFlags: true, // a flag and count on badges for accounts with flagged communities
         hideEnabled: true, // apply the hidden-accounts list (Hide on the card)
         hoverOpen: false, // open the card on hover, not just on click
         quickBlock: false, // one-click Block pill next to each badge
@@ -252,7 +253,7 @@
         flair: {
             title: 'Post flair',
             blurb: 'Words in the flair a post is tagged with.',
-            icon: 'flag',
+            icon: 'bookmark',
             describe: (f) => `Flair with ${listText(f.words || [])}`
         },
         tags: {
@@ -260,6 +261,12 @@
             blurb: 'Accounts you tagged, like “bot” or “troll”.',
             icon: 'tag',
             describe: (f) => `Tagged ${listText(f.tags || [], 4)}`
+        },
+        flagged: {
+            title: 'Flagged communities',
+            blurb: 'Accounts flagged in communities you pick, by you or SnarkScan.',
+            icon: 'flag',
+            describe: (f) => (f.any ? 'Any account with a flagged community' : `Flagged in ${listText((f.subs || []).map((x) => `r/${x}`), 4)}`)
         },
         activity: {
             title: 'Activity patterns',

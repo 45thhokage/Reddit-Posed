@@ -24,8 +24,8 @@
                 <p>A profile can take over in chosen communities, say “Strict” in r/politics. The new <strong>dock</strong> on Reddit shows what’s hidden and pauses or reveals in a click.</p>
             </section>
             <section>
-                <h3><span data-icon="search"></span>Any account, anywhere.</h3>
-                <p>Look anyone up from the toolbar popup, or <strong>right-click</strong> any username link for its card. Pick an accent colour, and back up your tags on their own.</p>
+                <h3><span data-icon="flag"></span>Flagged communities.</h3>
+                <p>Flag the communities an account posts in from its card, even when the profile hides its activity; SnarkScan’s are added for you. They show on <strong>badges</strong>, sit beside your tags in <strong>Your Tags</strong>, and work as a <strong>filter</strong>.</p>
             </section>
         </div>
         <div class="wn-actions">
@@ -111,7 +111,7 @@
                 <h3 class="subtitle">Badges</h3>
                 <div class="group indent">
                     <div class="row preview-row">
-                        <div class="info"><span class="label">Badge preview</span><span class="hint">A three-week-old account with one of your tags.</span></div>
+                        <div class="info"><span class="label">Badge preview</span><span class="hint">A three-week-old account with one of your tags and two flagged communities.</span></div>
                         <div class="preview" role="img" id="badgePreviewWrap" aria-label="Badge preview"><span class="preview-handle">u/example</span><span id="badgePreview"></span></div>
                     </div>
                     <div class="row">
@@ -155,6 +155,10 @@
                         <label class="toggle"><input type="checkbox" data-setting="badgeTags" data-needs="badges" aria-label="Show your tags on badges"><span class="slider"></span></label>
                     </div>
                     <div class="row">
+                        <div class="info"><span class="label">Show Flagged Communities</span><span class="hint">A small flag and count on badges for accounts you or SnarkScan flagged in communities. Hover the badge to see which; the card and Your Tags list them all.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="badgeFlags" data-needs="badges" aria-label="Show flagged communities on badges"><span class="slider"></span></label>
+                    </div>
+                    <div class="row">
                         <div class="info"><label class="label" for="newDays">Flag New Accounts</label><span class="hint">Badges turn amber for accounts younger than this.</span></div>
                         <select class="select" id="newDays" data-setting="newDays" data-type="number">
                             <option value="7">7 days</option>
@@ -180,7 +184,7 @@
                         <label class="toggle"><input type="checkbox" data-setting="showLastActive" aria-label="Show last active"><span class="slider"></span></label>
                     </div>
                     <div class="row">
-                        <div class="info"><span class="label">Keep SnarkScan Communities</span><span class="hint">If you use the SnarkScan userscript, the communities it labels next to a username are added to that account’s card under Top communities, even when the profile hides its activity. Remove one with its ×. Reddit-Posed only reads the labels already on the page.</span></div>
+                        <div class="info"><span class="label">Keep SnarkScan Communities</span><span class="hint">If you use the SnarkScan userscript, the communities it labels next to a username are flagged on that account’s card under Top communities and listed in Your Tags, even when the profile hides its activity. They never expire: remove one with its ×. Reddit-Posed only reads the labels already on the page.</span></div>
                         <label class="toggle"><input type="checkbox" data-setting="snarkImport" aria-label="Keep SnarkScan communities"><span class="slider"></span></label>
                     </div>
                 </div>
@@ -309,13 +313,13 @@
             <!-- Tags -->
             <div class="panel" id="panel-tags" hidden>
                 <h2 class="title"><span data-icon="tag"></span>Your Tags <span class="count" id="tagsCount"></span></h2>
-                <p class="desc">Personal labels you add from a card. Only you see them, on badges and cards in this browser.</p>
+                <p class="desc">Personal labels you add from a card, and the communities you flag under its Top communities (SnarkScan’s are added for you). Only you see them, on badges and cards in this browser.</p>
                 <div class="notice tags-backup">
                     <span data-icon="info"></span>
                     <div>
-                        <strong>Tags never expire.</strong> They stay until you remove them, and clearing the cache doesn’t touch them. They live only in this
+                        <strong>Tags and flagged communities never expire.</strong> They stay until you remove them, and clearing the cache doesn’t touch them. They live only in this
                         Chrome profile, though: removing the extension from <code>chrome://extensions</code>, or loading it from a different folder, starts
-                        with none. Export a backup now and then. Importing adds to the tags you have and never removes any.
+                        with none. Export a backup now and then. Importing adds to what you have and never removes anything.
                         <div class="btn-group">
                             <button type="button" class="btn btn-small" id="exportTags"><span data-icon="download" data-size="16"></span>Export tags</button>
                             <button type="button" class="btn btn-small" id="importTags"><span data-icon="upload" data-size="16"></span>Import tags</button>
@@ -325,11 +329,15 @@
                 </div>
                 <p class="result" id="tagsStatus" role="status" hidden></p>
                 <div class="list-head">
-                    <div id="tagCloud" class="tag-cloud" aria-label="Filter by tag"></div>
-                    <input id="tagSearch" class="input search" type="search" placeholder="Filter by name or tag" aria-label="Filter tagged accounts">
+                    <div class="clouds">
+                        <div id="tagCloud" class="tag-cloud" role="group" aria-label="Filter by tag"></div>
+                        <div id="subCloud" class="tag-cloud sub-cloud" role="group" aria-label="Filter by flagged community"></div>
+                    </div>
+                    <input id="tagSearch" class="input search" type="search" placeholder="Filter by name, tag or community" aria-label="Filter accounts">
                 </div>
+                <div id="tagsPicked" class="picked" role="status" hidden></div>
                 <ul id="tagsList" class="rows"></ul>
-                <p id="tagsEmpty" class="empty">No tags yet. Open a card and type in the tag box under the name.</p>
+                <p id="tagsEmpty" class="empty">No tags yet. Open a card and type in the tag box under the name, or flag a community under Top communities.</p>
             </div>
 
             <!-- About -->

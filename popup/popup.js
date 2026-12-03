@@ -58,6 +58,14 @@ function resultHtml(r, source) {
     const age = a.created ? `${RP.ageLong(a.created)} <span class="dim">· since ${esc(RP.fmtDate(a.created))}</span>` : '<span class="dim">Age not shared by Reddit</span>';
     const seen = r.seen?.n > 1 ? `Seen by you in ${RP.fmtNum(r.seen.n)} threads` : r.seen?.n === 1 ? 'Seen by you once' : '';
     const tags = (r.tags || []).map((t) => RP.tagChip(t)).join('');
+    const flags = (r.flags || [])
+        .map(
+            (f) =>
+                `<a class="tag flag ${f.src === 'snark' ? 'snark' : 'you'}" href="https://www.reddit.com/r/${encodeURIComponent(f.name)}/" target="_blank" rel="noopener" title="${
+                    f.src === 'snark' ? 'Found by SnarkScan' : 'Flagged by you'
+                }">${RP.icon('flag', 10)}r/${esc(f.name)}${f.n ? `<em>≥${esc(RP.fmtNum(f.n))}</em>` : ''}</a>`
+        )
+        .join('');
     return `
         <div class="r-head">
             <div class="r-av" style="--hh:${RP.tagHue(name)}">${a.icon ? `<img src="${esc(a.icon)}" alt="" referrerpolicy="no-referrer">` : esc(name[0].toUpperCase())}</div>
@@ -72,6 +80,7 @@ function resultHtml(r, source) {
                 : ''
         }
         ${tags ? `<div class="r-tags">${tags}</div>` : ''}
+        ${flags ? `<div class="r-tags" aria-label="Flagged communities">${flags}</div>` : ''}
         <p class="r-foot">${esc([seen, source].filter(Boolean).join(' · '))}</p>
         <div class="r-actions">
             ${pageInfo?.on ? '<button type="button" class="primary" data-act="card">Open card on page</button>' : ''}
@@ -99,8 +108,8 @@ async function lookup(raw) {
     lookedUp = name;
     const show = (...args) => my === lookupSeq && showResult(...args);
     const s = await getSettings();
-    const local = await chrome.storage.local.get([`c:${key}`, `a:${key}`, `s:${key}`, 'rpTags', 'rpHidden']);
-    const base = { tags: local.rpTags?.[key]?.tags || [], hidden: !!local.rpHidden?.[key], seen: local[`s:${key}`], newDays: s.newDays };
+    const local = await chrome.storage.local.get([`c:${key}`, `a:${key}`, `s:${key}`, 'rpTags', 'rpFlags', 'rpHidden']);
+    const base = { tags: local.rpTags?.[key]?.tags || [], flags: RP.flagList(local.rpFlags?.[key]), hidden: !!local.rpHidden?.[key], seen: local[`s:${key}`], newDays: s.newDays };
     const sigOf = (about) => {
         const sig = RP.signals(about, local[`a:${key}`]?.value);
         return { ...sig, revived: !!sig.revived };

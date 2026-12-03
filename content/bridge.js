@@ -47,7 +47,7 @@
             const activity = RP.api.peekActivity(name) || (await RP.api.cachedActivity(name));
             const seen = await RP.seen.get(name);
             const sig = RP.signals(about, activity);
-            return { ok: true, about, seen, tags: RP.store.tagsOf(name), hidden: RP.store.hidden.has(RP.key(name)), signals: { ...sig, revived: !!sig.revived } };
+            return { ok: true, about, seen, tags: RP.store.tagsOf(name), flags: RP.store.flagsOf(name), hidden: RP.store.hidden.has(RP.key(name)), signals: { ...sig, revived: !!sig.revived } };
         } catch (err) {
             return { ok: false, error: err.message || 'Lookup failed.' };
         }

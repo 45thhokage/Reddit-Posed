@@ -19,6 +19,7 @@
         alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
         loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
         flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+        bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
         tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
         shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
         hash: '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
@@ -111,6 +112,20 @@
         for (const ch of String(tag).toLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0;
         return h % 360;
     };
+    // Flagged communities of one account (rpFlags[key]), most active first:
+    // [{ sub (lowercase), name, n (SnarkScan's count or null), src: 'snark' | 'you', at }].
+    RP.flagList = (entry) =>
+        Object.entries(entry?.subs || {})
+            .filter(([k, v]) => v && typeof v === 'object' && /^[A-Za-z0-9_]{2,21}$/.test(k))
+            .map(([k, v]) => ({
+                sub: k.toLowerCase(),
+                name: /^[A-Za-z0-9_]{2,21}$/.test(String(v.name || '')) ? v.name : k,
+                n: Number.isFinite(v.n) ? v.n : null,
+                src: v.src === 'snark' ? 'snark' : 'you',
+                at: Number(v.at) || 0
+            }))
+            .sort((a, b) => (b.n ?? -1) - (a.n ?? -1) || a.sub.localeCompare(b.sub));
+
     RP.tagChip = (tag, extra = '') =>
         `<span class="ut" style="--h:${RP.tagHue(tag)}" title="${RP.esc(tag)}"><span class="ut-t">${RP.esc(tag)}</span>${extra}</span>`;
 

@@ -36,7 +36,7 @@
         const shadow = host.attachShadow({ mode: 'open' });
         shadow.innerHTML = `<style>${RP.BADGE_CSS}</style><button type="button" class="main" aria-haspopup="dialog" aria-expanded="false">${
             named ? `<span class="name">u/${RP.esc(RP.cleanName(name))}</span>` : ''
-        }<span class="ico"></span><span class="age"></span><span class="karma"></span><span class="flt"></span><span class="utags"></span></button><button type="button" class="tc" hidden></button><button type="button" class="qb" hidden></button>`;
+        }<span class="ico"></span><span class="age"></span><span class="karma"></span><span class="flt"></span><span class="utags"></span><span class="fl"></span></button><button type="button" class="tc" hidden></button><button type="button" class="qb" hidden></button>`;
         const btn = shadow.querySelector('.main');
         const qb = shadow.querySelector('.qb');
         const tc = shadow.querySelector('.tc');
@@ -151,6 +151,16 @@
             box.innerHTML = tags.slice(0, 3).map((t) => RP.tagChip(t)).join('') + (tags.length > 3 ? `<span class="ut" style="--h:210">+${tags.length - 3}</span>` : '');
         }
         if (tags.length) title += `\nYour tags: ${tags.join(', ')}`;
+
+        // Flagged communities (card → Top communities): a flag and how many.
+        const flags = st.badgeFlags === false ? [] : RP.store.flagsOf(key);
+        const fl = btn.querySelector('.fl');
+        const flagSig = flags.map((f) => f.sub).join('|');
+        if (fl.dataset.sig !== flagSig) {
+            fl.dataset.sig = flagSig;
+            fl.innerHTML = flags.length ? `${RP.icon('flag', 10)}<span>${flags.length}</span>` : '';
+        }
+        if (flags.length) title += `\nFlagged in ${flags.map((f) => `r/${f.name}${f.n ? ` (≥${RP.fmtNum(f.n)})` : ''}`).join(', ')}`;
 
         // With hover-to-open the card is the tooltip; the browser's would sit on top of it.
         btn.title = st.hoverOpen ? '' : title;
@@ -654,6 +664,7 @@
         return [RP.store.on, s.badges, s.badgesOnPosts, s.badgesOnComments].join();
     };
     let lastLayout = '';
+    let flagPaint = 0;
 
     RP.store.ready.then(() => {
         lastLayout = layoutSig();
@@ -667,6 +678,13 @@
         applySettings();
         if (what === 'hidden') reapplyHidden();
         if (what === 'tags') for (const key of badges.keys()) paintAll(key);
+        if (what === 'flags' && !flagPaint) {
+            // SnarkScan can flag a whole thread at once: repaint once for the lot.
+            flagPaint = setTimeout(() => {
+                flagPaint = 0;
+                for (const key of badges.keys()) paintAll(key);
+            }, 150);
+        }
         if (what === 'blocking' || what === 'settings') {
             // A new activity filter may need cached activity.
             for (const el of document.querySelectorAll('[data-rp-kind][data-rp-user]:not(.rp-badge-host)')) warmActivity(el.dataset.rpUser);

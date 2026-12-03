@@ -199,7 +199,7 @@ function paintPreview() {
     if (!previewHost) {
         previewHost = document.createElement('span');
         previewHost.className = 'rp-badge-host';
-        previewHost.attachShadow({ mode: 'open' }).innerHTML = `<style>${RP.BADGE_CSS}</style><span class="main" data-tone=""><span class="ico"></span><span class="age"></span><span class="karma"></span><span class="utags"></span></span>`;
+        previewHost.attachShadow({ mode: 'open' }).innerHTML = `<style>${RP.BADGE_CSS}</style><span class="main" data-tone=""><span class="ico"></span><span class="age"></span><span class="karma"></span><span class="utags"></span><span class="fl"></span></span>`;
         $('badgePreview').append(previewHost);
     }
     const s = settings;
@@ -215,6 +215,7 @@ function paintPreview() {
     root.querySelector('.age').textContent = s.autoAge ? '3w' : '';
     root.querySelector('.karma').textContent = s.badgeKarma && s.autoAge ? '1.2K' : '';
     root.querySelector('.utags').innerHTML = s.badgeTags ? RP.tagChip('helpful') : '';
+    root.querySelector('.fl').innerHTML = s.badgeFlags ? `${RP.icon('flag', 10)}<span>2</span>` : '';
     const on = s.enabled && s.badges;
     $('badgePreviewWrap').style.opacity = on ? '' : '.45';
     $('badgePreviewWrap').setAttribute('aria-label', on ? 'Badge preview' : 'Badge preview (badges are off)');
@@ -533,8 +534,9 @@ function renderAddGrid() {
     );
 }
 
-function openEditor(type, existing = null) {
-    ui.editing = { type, draft: existing ? structuredClone(existing) : { type, enabled: true, scope: 'both' }, isNew: !existing, profileId: bk.active };
+// `prefill` starts a new filter with some fields set (Your Tags → "Filter these accounts").
+function openEditor(type, existing = null, prefill = null) {
+    ui.editing = { type, draft: existing ? structuredClone(existing) : { type, enabled: true, scope: 'both', ...(prefill || {}) }, isNew: !existing, profileId: bk.active };
     ui.error = '';
     renderBlocking();
     $('panel-blocking').querySelector('.editor textarea, .editor input:not([type="radio"])')?.focus();
@@ -727,6 +729,61 @@ function renderEditor() {
             collect = () => {
                 draft.tags = parseList(ta.value, (s) => s.replace(/[\s,]+/g, ' ').trim().slice(0, 32));
                 if (!draft.tags.length) throw new Error('Add at least one tag.');
+            };
+            break;
+        }
+        case 'flagged': {
+            const ta = textArea(draft.subs, 'hasan_piker\nr/fauxmoi', 'Communities');
+            // Communities you've flagged accounts in, most accounts first: one click to add.
+            const pick = knownSubs.length
+                ? el(
+                      'div',
+                      { className: 'chips' },
+                      ...knownSubs.slice(0, 30).map(({ sub, name, n: count }) =>
+                          el(
+                              'button',
+                              {
+                                  type: 'button',
+                                  className: 'fchip pick',
+                                  title: `Add r/${name} (${plural(count, 'account')})`,
+                                  onclick: () => {
+                                      const have = parseList(ta.value, cleanSub).map((x) => x.toLowerCase());
+                                      if (!have.includes(sub)) ta.value = [...parseList(ta.value), name].join('\n');
+                                  }
+                              },
+                              icon('flag', 12),
+                              el('span', { className: 'ut-t' }, `r/${name}`),
+                              el('em', {}, String(count))
+                          )
+                      )
+                  )
+                : el('p', { className: 'hint' }, 'No flagged communities yet. Flag one from a card’s Top communities, or let SnarkScan find them.');
+            const any = check(draft, 'any', 'Any account with a flagged community');
+            const sync = () => {
+                ta.disabled = !!draft.any;
+                pick.style.opacity = draft.any ? '.45' : '';
+            };
+            any.querySelector('input').addEventListener('change', sync);
+            sync();
+            fields.push(
+                field(
+                    'Accounts flagged in any of',
+                    'One per line or comma separated, with or without “r/”. Matches communities on the account’s card under Top communities, flagged by you or found by SnarkScan. Flagging or removing one takes effect right away.',
+                    ta,
+                    pick,
+                    el('div', { className: 'checks' }, any)
+                )
+            );
+            collect = () => {
+                if (draft.any) {
+                    draft.subs = [];
+                    return;
+                }
+                const all = parseList(ta.value, cleanSub);
+                const bad = all.filter((s) => !validSub(s));
+                if (bad.length) throw new Error(`Not a community name: ${bad.slice(0, 3).join(', ')}`);
+                if (!all.length) throw new Error('Add at least one community, or tick “Any account with a flagged community”.');
+                draft.subs = all.map((s) => s.toLowerCase());
             };
             break;
         }
@@ -1601,18 +1658,20 @@ function tagsStatus(text, ok = true) {
 }
 
 $('exportTags').addEventListener('click', async () => {
-    const { rpTags = {} } = await chrome.storage.local.get('rpTags');
+    const { rpTags = {}, rpFlags = {} } = await chrome.storage.local.get(['rpTags', 'rpFlags']);
     const tags = Object.fromEntries(Object.entries(rpTags).filter(([, v]) => v?.tags?.length));
-    const n = Object.keys(tags).length;
-    if (!n) return tagsStatus('No tags to export yet.', false);
-    const blob = new Blob([JSON.stringify({ app: 'reddit-posed', kind: 'tags', version: VERSION, exportedAt: new Date().toISOString(), tags }, null, 2)], { type: 'application/json' });
+    const flags = Object.fromEntries(Object.entries(rpFlags).filter(([, v]) => v && typeof v.subs === 'object' && (Object.keys(v.subs).length || v.dismissed?.length)));
+    const nt = Object.keys(tags).length;
+    const nf = Object.values(flags).filter((v) => Object.keys(v.subs).length).length;
+    if (!nt && !nf) return tagsStatus('No tags or flagged communities to export yet.', false);
+    const blob = new Blob([JSON.stringify({ app: 'reddit-posed', kind: 'tags', version: VERSION, exportedAt: new Date().toISOString(), tags, flags }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = el('a', { href: url, download: `reddit-posed-tags-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    tagsStatus(`Exported tags for ${plural(n, 'account')}.`);
+    tagsStatus(`Exported tags for ${plural(nt, 'account')} and flagged communities for ${plural(nf, 'account')}.`);
 });
 
 $('importTags').addEventListener('click', () => $('importTagsFile').click());
@@ -1623,13 +1682,21 @@ $('importTagsFile').addEventListener('change', async (e) => {
     try {
         if (file.size > 20 * 1024 * 1024) throw new Error('That file is too big to be a Reddit-Posed backup.');
         const data = JSON.parse(await file.text());
-        // A tags export or a full backup from Data & Cache: both carry `tags`.
-        if (data?.app !== 'reddit-posed' || !data.tags || typeof data.tags !== 'object') throw new Error('That file has no Reddit-Posed tags in it.');
-        const { rpTags } = await chrome.storage.local.get('rpTags');
-        const r = mergeTags(rpTags, data.tags);
-        if (!r.added) return tagsStatus('Nothing new: you already have every tag in that file.');
-        await chrome.storage.local.set({ rpTags: r.merged });
-        tagsStatus(`Added ${plural(r.added, 'tag')} to ${plural(r.accounts, 'account')}${r.fresh ? ` (${r.fresh} newly tagged)` : ''}. Your existing tags were kept.`);
+        // A tags export or a full backup from Data & Cache: both carry `tags`, newer ones `flags` too.
+        const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+        if (data?.app !== 'reddit-posed' || (!isObj(data.tags) && !isObj(data.flags))) throw new Error('That file has no Reddit-Posed tags in it.');
+        const { rpTags, rpFlags } = await chrome.storage.local.get(['rpTags', 'rpFlags']);
+        const t = isObj(data.tags) ? mergeTags(rpTags, data.tags) : { added: 0 };
+        const f = isObj(data.flags) ? mergeFlags(rpFlags, data.flags) : { added: 0 };
+        if (!t.added && !f.added) return tagsStatus('Nothing new: you already have every tag and flagged community in that file.');
+        const out = {};
+        if (t.added) out.rpTags = t.merged;
+        if (f.added) out.rpFlags = f.merged;
+        await chrome.storage.local.set(out);
+        const parts = [];
+        if (t.added) parts.push(`${plural(t.added, 'tag')} to ${plural(t.accounts, 'account')}${t.fresh ? ` (${t.fresh} newly tagged)` : ''}`);
+        if (f.added) parts.push(plural(f.added, 'flagged community').replace(/ys$/, 'ies'));
+        tagsStatus(`Added ${parts.join(' and ')}. What you had was kept.`);
     } catch (err) {
         tagsStatus(err instanceof SyntaxError ? 'That file isn’t valid JSON.' : err.message, false);
     }
@@ -1645,20 +1712,83 @@ async function updateTags(key, fn) {
     await chrome.storage.local.set({ rpTags });
 }
 
+/**
+ * Removes flagged communities from an account (all of them when `subs` is
+ * null). Ones SnarkScan found are remembered as removed, so its next scan
+ * doesn't bring them back: the same as the × on the card.
+ */
+async function unflag(key, subs = null) {
+    const { rpFlags = {} } = await chrome.storage.local.get('rpFlags');
+    const entry = rpFlags[key];
+    if (!entry?.subs) return;
+    const left = { ...entry.subs };
+    const dismissed = Array.isArray(entry.dismissed) ? [...entry.dismissed] : [];
+    for (const sub of subs || Object.keys(left)) {
+        if (!left[sub]) continue;
+        if (left[sub].src === 'snark' && !dismissed.includes(sub)) dismissed.push(sub);
+        delete left[sub];
+    }
+    rpFlags[key] = { ...entry, subs: left, dismissed: dismissed.slice(-200), at: Date.now() };
+    await chrome.storage.local.set({ rpFlags });
+}
+
+// Communities across every account, most accounts first (Your Tags filter, flagged-filter picker).
+let knownSubs = [];
+function setKnownSubs(rpFlags) {
+    const count = new Map();
+    for (const v of Object.values(rpFlags || {})) {
+        for (const f of RP.flagList(v)) count.set(f.sub, { sub: f.sub, name: count.get(f.sub)?.name || f.name, n: (count.get(f.sub)?.n || 0) + 1 });
+    }
+    knownSubs = [...count.values()].sort((a, b) => b.n - a.n || a.sub.localeCompare(b.sub));
+}
+
+let subFilter = ''; // a community picked in the Your Tags filter
+let subCloudOpen = false; // showing every community, not just the top ones
+const SUB_CLOUD_MAX = 16;
+let armed = { key: '', timer: 0 }; // the trash button waiting for its second click
+
+function flagChip(key, owner, f) {
+    const by = f.src === 'snark' ? 'Found by SnarkScan' : 'Flagged by you';
+    return el(
+        'span',
+        { className: `fchip ${f.src}`, title: `${by}${f.n ? `: ≥${f.n.toLocaleString()} comments and posts` : ''}` },
+        icon('flag', 12),
+        el('a', { className: 'ut-t', href: `https://www.reddit.com/r/${encodeURIComponent(f.name)}/`, target: '_blank', rel: 'noopener' }, `r/${f.name}`),
+        f.n ? el('em', {}, `≥${RP.fmtNum(f.n)}`) : null,
+        el('button', { type: 'button', className: 'ut-x', title: `Remove r/${f.name}`, 'aria-label': `Remove flagged community r/${f.name} from u/${owner}`, onclick: () => unflag(key, [f.sub]) }, '×')
+    );
+}
+
 async function renderTags() {
-    const { rpTags = {} } = await chrome.storage.local.get('rpTags');
-    const all = Object.entries(rpTags)
-        .filter(([, v]) => v?.tags?.length)
-        .sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    const { rpTags = {}, rpFlags = {} } = await chrome.storage.local.get(['rpTags', 'rpFlags']);
+    // One row per account with tags, flagged communities or both.
+    const rows = new Map();
+    for (const [key, v] of Object.entries(rpTags)) {
+        if (v?.tags?.length) rows.set(key, { key, name: v.name || key, tags: v.tags, flags: [], at: v.at || 0 });
+    }
+    for (const [key, v] of Object.entries(rpFlags)) {
+        const flags = RP.flagList(v);
+        if (!flags.length) continue;
+        const row = rows.get(key) || { key, name: v.name || key, tags: [], flags: [], at: 0 };
+        // Tags keep their casing of the name; SnarkScan only knows lowercase.
+        if (row.name === key && v.name) row.name = v.name;
+        row.flags = flags;
+        row.at = Math.max(row.at, v.at || 0);
+        rows.set(key, row);
+    }
+    const all = [...rows.values()].sort((a, b) => b.at - a.at);
 
     const counts = new Map();
-    for (const [, v] of all) {
-        for (const t of v.tags) {
+    for (const r of all) {
+        for (const t of r.tags) {
             const k = t.toLowerCase();
             counts.set(k, { tag: counts.get(k)?.tag || t, n: (counts.get(k)?.n || 0) + 1 });
         }
     }
+    setKnownSubs(rpFlags);
     if (tagFilter && !counts.has(tagFilter)) tagFilter = '';
+    if (subFilter && !knownSubs.some((s) => s.sub === subFilter)) subFilter = '';
+
     const cloud = $('tagCloud');
     cloud.replaceChildren(
         ...[...counts.entries()]
@@ -1670,7 +1800,7 @@ async function renderTags() {
                         type: 'button',
                         className: `ut${tagFilter === k ? ' on' : ''}`,
                         style: `--h:${RP.tagHue(tag)}`,
-                        title: `Show only “${tag}”`,
+                        title: `Show only accounts tagged “${tag}”`,
                         'aria-pressed': String(tagFilter === k),
                         onclick: () => {
                             tagFilter = tagFilter === k ? '' : k;
@@ -1682,18 +1812,102 @@ async function renderTags() {
                 )
             )
     );
-    cloud.hidden = counts.size < 2;
+    cloud.hidden = counts.size < 2 && !tagFilter;
 
-    const q = $('tagSearch').value.trim().toLowerCase();
-    const shown = all.filter(([key, v]) => {
-        if (tagFilter && !v.tags.some((t) => t.toLowerCase() === tagFilter)) return false;
-        return !q || key.includes(q) || v.tags.some((t) => t.toLowerCase().includes(q));
+    // Communities: the busiest first; the rest behind "+n more".
+    const subCloud = $('subCloud');
+    const subs = subCloudOpen ? knownSubs : knownSubs.slice(0, SUB_CLOUD_MAX);
+    if (subFilter && !subs.some((s) => s.sub === subFilter)) subs.push(knownSubs.find((s) => s.sub === subFilter));
+    subCloud.replaceChildren(
+        ...subs.map(({ sub, name, n: count }) =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    className: `fchip pick${subFilter === sub ? ' on' : ''}`,
+                    title: `Show only accounts flagged in r/${name}`,
+                    'aria-pressed': String(subFilter === sub),
+                    onclick: () => {
+                        subFilter = subFilter === sub ? '' : sub;
+                        renderTags();
+                    }
+                },
+                icon('flag', 12),
+                el('span', { className: 'ut-t' }, `r/${name}`),
+                el('em', {}, String(count))
+            )
+        ),
+        knownSubs.length > SUB_CLOUD_MAX
+            ? el(
+                  'button',
+                  {
+                      type: 'button',
+                      className: 'text-btn more',
+                      onclick: () => {
+                          subCloudOpen = !subCloudOpen;
+                          renderTags();
+                      }
+                  },
+                  subCloudOpen ? 'Show fewer' : `+${knownSubs.length - SUB_CLOUD_MAX} more`
+              )
+            : ''
+    );
+    subCloud.hidden = knownSubs.length < 2 && !subFilter;
+
+    const q = $('tagSearch').value.trim().toLowerCase().replace(/^\/?r\//, '').replace(/^\/?u\//, '');
+    const shown = all.filter((r) => {
+        if (tagFilter && !r.tags.some((t) => t.toLowerCase() === tagFilter)) return false;
+        if (subFilter && !r.flags.some((f) => f.sub === subFilter)) return false;
+        return !q || r.key.includes(q) || r.tags.some((t) => t.toLowerCase().includes(q)) || r.flags.some((f) => f.sub.includes(q));
     });
 
+    // With a tag or community picked: turn the selection into a Blocking filter.
+    const picked = $('tagsPicked');
+    const pickedText = [tagFilter && `tagged “${counts.get(tagFilter).tag}”`, subFilter && `flagged in r/${knownSubs.find((s) => s.sub === subFilter).name}`].filter(Boolean).join(' and ');
+    picked.hidden = !pickedText;
+    if (pickedText) {
+        picked.replaceChildren(
+            el('span', {}, `${plural(shown.length, 'account')} ${pickedText}`),
+            el(
+                'span',
+                { className: 'btn-group' },
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        className: 'btn btn-small',
+                        title: 'Add a filter in Blocking that hides or highlights their posts and comments',
+                        onclick: () => {
+                            // A filter matches one thing: the community if one is picked, else the tag.
+                            if (subFilter) openEditor('flagged', null, { subs: [knownSubs.find((x) => x.sub === subFilter)?.name || subFilter] });
+                            else openEditor('tags', null, { tags: [counts.get(tagFilter).tag] });
+                            showPanel('blocking', { focus: true });
+                        }
+                    },
+                    icon('shield', 14),
+                    subFilter ? 'Filter this community’s accounts' : 'Filter these accounts'
+                ),
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        className: 'btn btn-small',
+                        onclick: () => {
+                            tagFilter = '';
+                            subFilter = '';
+                            renderTags();
+                        }
+                    },
+                    'Clear'
+                )
+            )
+        );
+    }
+
     $('tagsList').replaceChildren(
-        ...shown.map(([key, v]) => {
-            const name = v.name || key;
-            const chips = v.tags.map((t) =>
+        ...shown.map((r) => {
+            const { key, name } = r;
+            const chips = r.tags.map((t) =>
                 el(
                     'span',
                     { className: 'ut', style: `--h:${RP.tagHue(t)}`, title: t },
@@ -1701,12 +1915,38 @@ async function renderTags() {
                     el('button', { type: 'button', className: 'ut-x', title: `Remove “${t}”`, 'aria-label': `Remove tag ${t} from u/${name}`, onclick: () => updateTags(key, (tags) => tags.filter((y) => y !== t)) }, '×')
                 )
             );
+            const flags = r.flags.map((f) => flagChip(key, name, f));
+            const isArmed = armed.key === key;
+            const what = [r.tags.length && plural(r.tags.length, 'tag'), r.flags.length && plural(r.flags.length, 'flagged community').replace(/ys$/, 'ies')].filter(Boolean).join(' and ');
             return el(
                 'li',
                 {},
                 profileLink(name),
-                el('span', { className: 'tagchips' }, ...chips),
-                el('button', { type: 'button', className: 'icon-button danger', title: `Remove all tags from u/${name}`, 'aria-label': `Remove all tags from u/${name}`, onclick: () => updateTags(key, () => []), html: svg('trash', 16) })
+                el('span', { className: 'tagchips' }, ...chips, ...flags),
+                el('button', {
+                    type: 'button',
+                    className: `icon-button danger${isArmed ? ' armed' : ''}`,
+                    title: isArmed ? `Click again to remove ${what} from u/${name}` : `Remove all from u/${name}`,
+                    'aria-label': isArmed ? `Confirm: remove ${what} from u/${name}` : `Remove ${what} from u/${name}`,
+                    html: isArmed ? `${svg('trash', 14)}<span>Remove all?</span>` : svg('trash', 16),
+                    onclick: async () => {
+                        clearTimeout(armed.timer);
+                        if (armed.key !== key) {
+                            // First click only arms it: tags and communities never come back on their own.
+                            armed = {
+                                key,
+                                timer: setTimeout(() => {
+                                    armed = { key: '', timer: 0 };
+                                    renderTags();
+                                }, 4000)
+                            };
+                            return renderTags();
+                        }
+                        armed = { key: '', timer: 0 };
+                        if (r.tags.length) await updateTags(key, () => []);
+                        if (r.flags.length) await unflag(key);
+                    }
+                })
             );
         })
     );
@@ -1743,8 +1983,9 @@ function setKnownTags(rpTags) {
 }
 
 async function loadAll() {
-    const r = await chrome.storage.local.get(['rpSettings', 'rpBlocking', 'rpHidden', 'rpRate', 'rpTags']);
+    const r = await chrome.storage.local.get(['rpSettings', 'rpBlocking', 'rpHidden', 'rpRate', 'rpTags', 'rpFlags']);
     setKnownTags(r.rpTags);
+    setKnownSubs(r.rpFlags);
     settings = { ...RP_DEFAULTS.SETTINGS, ...(r.rpSettings || {}) };
     bk = RP_DEFAULTS.normalizeBlocking(r.rpBlocking);
     hiddenAccounts = r.rpHidden || {};
@@ -1752,6 +1993,7 @@ async function loadAll() {
 }
 
 let cacheTimer = 0;
+let flagsTimer = 0;
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes.rpSettings) {
@@ -1772,6 +2014,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (changes.rpTags) {
         setKnownTags(changes.rpTags.newValue);
         renderTags();
+    }
+    // SnarkScan can add flags in bursts while Reddit is open: redraw at most every half second.
+    if (changes.rpFlags && !flagsTimer) {
+        flagsTimer = setTimeout(() => {
+            flagsTimer = 0;
+            renderTags();
+        }, 500);
     }
     if (changes.rpRate) {
         rate = changes.rpRate.newValue || null;

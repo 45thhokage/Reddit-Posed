@@ -184,6 +184,13 @@
                 if (tags.size) test = (c) => RP.store.tagsOf(c.key).some((t) => tags.has(t.toLowerCase()));
                 break;
             }
+            case 'flagged': {
+                // Communities flagged on the account's card, by you or SnarkScan.
+                const subs = new Set((f.subs || []).map(cleanSub).filter(Boolean));
+                if (f.any) test = (c) => RP.store.flagsOf(c.key).length > 0;
+                else if (subs.size) test = (c) => RP.store.flagsOf(c.key).some((x) => subs.has(x.sub));
+                break;
+            }
             case 'activity': {
                 // "Revived" and "hides activity" need the account's recent
                 // activity, known once you've opened its card (cached after).
@@ -545,9 +552,17 @@
         }
     };
 
+    // Flags can arrive in bursts (SnarkScan labels a whole thread at once): one pass for the lot.
+    let flagTimer = 0;
     RP.store.onChange((what) => {
         // Tags matter too: a "Your tags" filter follows your tagging.
         if (what === 'blocking' || what === 'settings' || what === 'tags') RP.filters.applyAll();
+        if (what === 'flags' && !flagTimer && compiled?.all.some((r) => r.f.type === 'flagged')) {
+            flagTimer = setTimeout(() => {
+                flagTimer = 0;
+                RP.filters.applyAll();
+            }, 150);
+        }
     });
     // Anything compiled before the saved filters loaded (say the popup asked
     // early) was built from the defaults: drop it.

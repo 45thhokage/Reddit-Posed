@@ -11,6 +11,7 @@
     --accent-soft: rgba(145, 210, 194, .1);
     --on-accent: #102b25;
     --alert: #e7b36a;
+    --filter: #c3a06c;
     --danger: #f38585;
     --danger-light: #f6b2b2;
     --ut-fg: 72%;
@@ -28,6 +29,7 @@
     --accent-soft: rgba(35, 108, 92, .08);
     --on-accent: #ffffff;
     --alert: #895314;
+    --filter: #906124;
     --danger: #ad3535;
     --danger-light: #c25b5b;
     --ut-fg: 32%;
@@ -88,6 +90,12 @@ body.is-off .page, body.is-off .profiles { opacity: .55; }
 .tag.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .ut { display: inline-flex; align-items: center; max-width: 120px; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: hsl(var(--h) 65% var(--ut-fg)); background: hsl(var(--h) 60% var(--ut-bg)); border: 1px solid hsl(var(--h) 55% var(--ut-fg) / .35); }
 .ut-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Flagged communities: amber from SnarkScan, accent when you flagged it. */
+.tag.flag { gap: 4px; color: var(--filter); border-color: color-mix(in srgb, var(--filter) 40%, transparent); text-decoration: none; }
+.tag.flag.you { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.tag.flag svg { flex: none; }
+.tag.flag em { font-style: normal; opacity: .75; font-variant-numeric: tabular-nums; }
+.tag.flag:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .r-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--inset); }
 .r-stats div { padding: 6px 4px; text-align: center; min-width: 0; }
 .r-stats div + div { border-left: 1px solid var(--border); }

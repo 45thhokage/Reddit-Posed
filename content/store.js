@@ -60,11 +60,7 @@
         // the profile hides its activity. Removing one found by SnarkScan
         // remembers that, so the next scan doesn't bring it back.
         flagsOf(name) {
-            const e = store.flags.get(RP.key(name));
-            if (!e) return [];
-            return Object.entries(e.subs)
-                .map(([sub, v]) => ({ sub, name: v.name || sub, n: Number.isFinite(v.n) ? v.n : null, src: v.src === 'snark' ? 'snark' : 'you', at: v.at || 0 }))
-                .sort((a, b) => (b.n ?? -1) - (a.n ?? -1) || a.sub.localeCompare(b.sub));
+            return RP.flagList(store.flags.get(RP.key(name)));
         },
         isFlagged(name, sub) {
             return !!store.flags.get(RP.key(name))?.subs[cleanSub(sub).toLowerCase()];

@@ -64,6 +64,7 @@ A small pill after each username. Click it for the account card.
 | Amber | A new account, younger than the age you pick (7 days to 1 year) |
 | Warning icon | The account is suspended or deleted |
 | Your tags | Your own labels, first three then `+n` |
+| Flag | How many communities the account is flagged in. Hover to see which |
 | Speech bubble | How many comments that account has in the thread. Click to jump to the next one |
 
 Badges appear on posts and comments. You can turn either off, change the size, drop the background, or recolor them with an accent. Right-click any username for **Open Reddit-Posed card**, even where there's no badge.
@@ -103,6 +104,7 @@ Hide or highlight posts and comments by what they are, not just who wrote them. 
 | Domains and URLs | Link posts to a site or an exact URL |
 | Post flair | Words in a post's flair |
 | Your tags | Accounts you tagged, like "bot" or "troll" |
+| Flagged communities | Accounts flagged in communities you pick, or in any community |
 | Activity patterns | Revived old accounts, hidden activity, old accounts with little karma |
 | Post types | Images, videos, links, polls, NSFW, spoilers, ads |
 
@@ -118,9 +120,11 @@ See what Reddit-Posed has done for you and who you've come across. The page has 
 
 Add personal labels to any account from its card. They never expire and stay until you remove them. They live only in your browser profile, so **export a backup** from the Your Tags page now and then. Importing adds tags and never removes any.
 
+The Your Tags page also lists each account's **flagged communities** beside its tags. Pick a tag or a community above the list to narrow it, search by name, tag or community, and turn what you picked into a filter with one click. Removing everything for an account takes two clicks, so nothing goes by accident. Flagged communities never expire either, and the tags export carries them.
+
 ## Works with SnarkScan
 
-If you also use the SnarkScan userscript, the communities it labels next to a username are kept on that account's card under Top communities, with SnarkScan's counts. They stay after you turn SnarkScan off. Remove one with its × and later scans won't add it back. Reddit-Posed only reads the labels already on the page and never contacts SnarkScan. Long label rows give way to the name, the badge and the time instead of pushing them out. Hover the labels and turn the mouse wheel to scroll through the ones that are cut off. Turn this off under Settings → Display → Keep SnarkScan Communities.
+If you also use the SnarkScan userscript, the communities it labels next to a username are kept on that account's card under Top communities, with SnarkScan's counts, and listed on the Your Tags page. They stay after you turn SnarkScan off and never expire. Remove one with its × and later scans won't add it back. Reddit-Posed only reads the labels already on the page and never contacts SnarkScan. Long label rows give way to the name, the badge and the time instead of pushing them out. Hover the labels and turn the mouse wheel to scroll through the ones that are cut off. Turn this off under Settings → Display → Keep SnarkScan Communities.
 
 ## Your data
 

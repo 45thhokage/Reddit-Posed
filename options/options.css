@@ -306,6 +306,31 @@ textarea.input { width: 100%; min-height: 96px; resize: vertical; line-height: 1
 .tag-cloud .ut em { margin-left: 4px; font-style: normal; opacity: .7; font-variant-numeric: tabular-nums; }
 .tag-cloud .ut:hover { opacity: 1; }
 .tag-cloud .ut.on { opacity: 1; box-shadow: 0 0 0 1.5px hsl(var(--h) 55% var(--ut-fg)); }
+.clouds { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.clouds > [hidden] { display: none; }
+
+/* Flagged communities: amber when SnarkScan found it, accent when you flagged it. */
+.fchip {
+    --fc: var(--filter);
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; height: 22px; padding: 0 3px 0 7px;
+    border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fc) 40%, transparent); background: color-mix(in srgb, var(--fc) 9%, transparent);
+    color: var(--fc); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.fchip.you { --fc: var(--accent); }
+.fchip [data-icon] { display: inline-flex; flex: none; }
+.fchip a { color: inherit; text-decoration: none; }
+.fchip a:hover { text-decoration: underline; }
+.fchip em { font-style: normal; opacity: .7; font-variant-numeric: tabular-nums; }
+.fchip .ut-x:hover { background: color-mix(in srgb, var(--fc) 18%, transparent); }
+.fchip.pick { padding: 0 8px 0 7px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; opacity: .8; }
+.fchip.pick:hover { opacity: 1; }
+.fchip.pick.on { opacity: 1; box-shadow: 0 0 0 1.5px var(--fc); }
+.sub-cloud .more { min-height: 22px; padding: 0 6px; color: var(--muted); font-size: 12px; }
+.picked { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 13px; }
+.picked[hidden] { display: none; }
+.picked .btn-group { margin: 0; }
+.picked .btn [data-icon] { display: inline-flex; }
+.icon-button.armed { display: inline-flex; align-items: center; width: auto; gap: 4px; padding: 0 8px; color: var(--danger); background: var(--danger-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
 
 /* ---------- badge preview ---------- */
 .preview { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--inset); font-size: 13px; }
