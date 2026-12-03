@@ -120,7 +120,15 @@ See what Reddit-Posed has done for you and who you've come across. The page has 
 
 Add personal labels to any account from its card. They never expire and stay until you remove them. They live only in your browser profile, so **export a backup** from the Your Tags page now and then. Importing adds tags and never removes any.
 
-The Your Tags page also lists each account's **flagged communities** beside its tags. Pick a tag or a community above the list to narrow it, search by name, tag or community, and turn what you picked into a filter with one click. Removing everything for an account takes two clicks, so nothing goes by accident. Flagged communities never expire either, and the tags export carries them.
+The Your Tags page lists each account's tags and **flagged communities** together, and lets you manage them all in one place:
+
+- **Show** All, only Tags, only Communities, or accounts with Both. Narrow communities to the ones SnarkScan found or the ones you flagged, and sort by newest, oldest, name or most labels.
+- Click a tag or a community above the list to show only those accounts. From there, turn it into a filter, rename a tag on every account, or remove it from everyone.
+- Add tags or communities to anyone, from the **Add** row at the top or the **+** at the end of a row. Type `r/name` for a community; anything else is a tag.
+- Search names, tags and communities. Long lists load 100 accounts at a time.
+- Removing everything for an account, or a tag or community from everyone, takes two clicks, so nothing goes by accident.
+
+Flagged communities never expire either, and the tags export carries them.
 
 ## Works with SnarkScan
 

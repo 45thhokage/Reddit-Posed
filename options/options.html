@@ -328,16 +328,38 @@
                     </div>
                 </div>
                 <p class="result" id="tagsStatus" role="status" hidden></p>
-                <div class="list-head">
-                    <div class="clouds">
-                        <div id="tagCloud" class="tag-cloud" role="group" aria-label="Filter by tag"></div>
-                        <div id="subCloud" class="tag-cloud sub-cloud" role="group" aria-label="Filter by flagged community"></div>
+                <form id="tagAdd" class="tag-add" autocomplete="off">
+                    <span class="label">Add</span>
+                    <input id="tagAddUser" class="input" placeholder="u/username" aria-label="Username to tag" spellcheck="false">
+                    <input id="tagAddWhat" class="input" placeholder="Tags or r/communities, comma separated" aria-label="Tags or communities to add" spellcheck="false">
+                    <button type="submit" class="btn btn-small btn-primary"><span data-icon="plus" data-size="16"></span>Add</button>
+                </form>
+                <div class="tags-toolbar" id="tagsToolbar">
+                    <div class="segmented" id="tagsView" role="group" aria-label="Show"></div>
+                    <div class="tags-tools">
+                        <select id="tagsSource" class="select" aria-label="Who flagged the community">
+                            <option value="any">Any source</option>
+                            <option value="snark">Found by SnarkScan</option>
+                            <option value="you">Flagged by you</option>
+                        </select>
+                        <select id="tagsSort" class="select" aria-label="Sort accounts">
+                            <option value="new">Newest first</option>
+                            <option value="old">Oldest first</option>
+                            <option value="name">Name A–Z</option>
+                            <option value="most">Most labels</option>
+                        </select>
+                        <input id="tagSearch" class="input search" type="search" placeholder="Search" aria-label="Search names, tags and communities">
                     </div>
-                    <input id="tagSearch" class="input search" type="search" placeholder="Filter by name, tag or community" aria-label="Filter accounts">
                 </div>
-                <div id="tagsPicked" class="picked" role="status" hidden></div>
+                <div class="clouds">
+                    <div id="tagCloud" class="tag-cloud" role="group" aria-label="Filter by tag"></div>
+                    <div id="subCloud" class="tag-cloud sub-cloud" role="group" aria-label="Filter by flagged community"></div>
+                </div>
+                <div id="tagsPicked" class="picked" hidden></div>
+                <p id="tagsShowing" class="showing" role="status"></p>
                 <ul id="tagsList" class="rows"></ul>
-                <p id="tagsEmpty" class="empty">No tags yet. Open a card and type in the tag box under the name, or flag a community under Top communities.</p>
+                <button type="button" id="tagsMore" class="btn btn-small more-rows" hidden></button>
+                <p id="tagsEmpty" class="empty">Nothing here yet. Open a card and type in the tag box under the name, flag a community under Top communities, or add someone above.</p>
             </div>
 
             <!-- About -->

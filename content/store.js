@@ -35,11 +35,14 @@
         tagsOf(name) {
             return store.tags.get(RP.key(name)) || [];
         },
-        // `list` may be a function of the current tags. Writes run one at a time
-        // so quick edits (comma, then Enter) can't overwrite each other.
-        setTags(name, list) {
-            tagChain = tagChain.then(() => writeTags(name, list)).catch((err) => console.error('[Reddit-Posed] tags', err));
-            return tagChain;
+        // Changes go to the service worker, which runs them one at a time for
+        // every tab and the settings page (shared/tags.js). They also apply
+        // here right away, so the card redraws without waiting.
+        addTags(name, tags) {
+            return editTags({ op: 'add', key: RP.key(name), name: RP.cleanName(name), tags });
+        },
+        removeTags(name, tags) {
+            return editTags({ op: 'remove', key: RP.key(name), tags });
         },
         // Every tag in use, most used first, for suggestions.
         allTags() {
@@ -129,23 +132,19 @@
         );
     }
 
-    let tagChain = Promise.resolve();
-    async function writeTags(name, list) {
-        const { rpTags = {} } = await chrome.storage.local.get('rpTags');
-        const k = RP.key(name);
-        if (typeof list === 'function') list = list(rpTags[k]?.tags || []);
-        const seen = new Set();
-        const clean = [];
-        for (const raw of list) {
-            const t = RP.cleanTag(raw);
-            if (!t || seen.has(t.toLowerCase())) continue;
-            seen.add(t.toLowerCase());
-            clean.push(t);
+    function editTags(op) {
+        const all = Object.fromEntries([...store.tags].map(([k, tags]) => [k, { tags: [...tags] }]));
+        if (globalThis.RP_TAGS.apply(all, op).changed) {
+            applyTags(all);
+            emit('tags');
         }
-        if (clean.length) rpTags[k] = { name: RP.cleanName(name), tags: clean.slice(0, MAX_TAGS), at: Date.now() };
-        else delete rpTags[k];
-        applyTags(rpTags); // so the card redraws with it right away
-        await chrome.storage.local.set({ rpTags });
+        try {
+            return chrome.runtime.sendMessage({ type: 'rp:tags', op }).catch((err) => console.error('[Reddit-Posed] tags', err));
+        } catch (err) {
+            // The extension was reloaded or updated: this page is out of date until it reloads.
+            console.error('[Reddit-Posed] tags', err);
+            return Promise.resolve();
+        }
     }
 
     function applyTags(rpTags) {

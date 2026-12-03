@@ -75,6 +75,17 @@
             if (changed) save(all, key, '', e);
             return changed;
         },
+        // Removes one community from every account (Your Tags → "Remove from
+        // everyone"). Each removal is dismissed, like the ×.
+        drop(all, { sub }) {
+            const k = cleanSub(sub).toLowerCase();
+            if (!k) return 0;
+            let changed = 0;
+            for (const key of Object.keys(all)) {
+                if (validKey(key) && all[key]?.subs && Object.hasOwn(all[key].subs, k)) changed += OPS.unflag(all, { key, subs: [k] });
+            }
+            return changed;
+        },
         // SnarkScan's labels for a page of accounts: items = [{ key, name, pairs: [[sub, n], ...] }].
         // Adds new ones and raises counts; never lowers or removes anything.
         import(all, { items }) {
@@ -137,7 +148,7 @@
     function apply(all, op) {
         const out = { changed: 0, added: 0 };
         if (!op || !Object.hasOwn(OPS, op.op)) return out;
-        if (op.op !== 'import' && op.op !== 'merge' && !validKey(op.key)) return out;
+        if ((op.op === 'flag' || op.op === 'unflag') && !validKey(op.key)) return out;
         out.changed = OPS[op.op](all, op, out);
         if (op.op !== 'merge') out.added = out.changed;
         return out;

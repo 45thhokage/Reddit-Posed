@@ -2,7 +2,7 @@
 // draw cross-origin images onto a canvas it then reads) and prunes the cache.
 'use strict';
 
-importScripts('shared/flags.js'); // RP_FLAGS: every change to flagged communities
+importScripts('shared/flags.js', 'shared/tags.js'); // RP_FLAGS, RP_TAGS: every change to flags and tags
 
 // Flagged communities: Reddit tabs and the settings page send every change
 // here, and they run one at a time, so no edit overwrites another.
@@ -15,6 +15,19 @@ function editFlags(op) {
         return { ok: true, ...r };
     });
     flagChain = run.catch(() => {});
+    return run;
+}
+
+// Your tags: the same, one change at a time.
+let tagChain = Promise.resolve();
+function editTags(op) {
+    const run = tagChain.then(async () => {
+        const { rpTags = {} } = await chrome.storage.local.get('rpTags');
+        const r = globalThis.RP_TAGS.apply(rpTags, op);
+        if (r.changed) await chrome.storage.local.set({ rpTags });
+        return { ok: true, ...r };
+    });
+    tagChain = run.catch(() => {});
     return run;
 }
 
@@ -303,6 +316,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             return reply(fetchAsDataUrl(msg.url).then((dataUrl) => ({ ok: true, dataUrl })));
         case 'rp:flags':
             return reply(editFlags(msg.op));
+        case 'rp:tags':
+            return reply(editTags(msg.op));
         case 'rp:cloudLookup':
             return reply(cloudLookup(msg.keys || []));
         case 'rp:cloudContribute':

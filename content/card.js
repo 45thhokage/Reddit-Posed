@@ -255,8 +255,12 @@
             .join('');
     }
 
-    async function setTagsFor(s, list) {
-        await RP.store.setTags(s.about?.name || s.name, list);
+    async function addTags(s, tags) {
+        await RP.store.addTags(s.about?.name || s.name, tags);
+        if (state === s) render();
+    }
+    async function removeTags(s, tags) {
+        await RP.store.removeTags(s.about?.name || s.name, tags);
         if (state === s) render();
     }
 
@@ -267,7 +271,7 @@
         const add = parts.map(RP.cleanTag).filter(Boolean);
         inp.value = rest;
         s.tagDraft = rest;
-        if (add.length) return setTagsFor(s, (cur) => [...cur, ...add]);
+        if (add.length) return addTags(s, add);
         paintSuggest();
     }
 
@@ -299,7 +303,7 @@
             commitDraft(inp);
         } else if (e.key === 'Backspace' && !inp.value) {
             const tags = RP.store.tagsOf(state.key);
-            if (tags.length) setTagsFor(state, (cur) => cur.slice(0, -1));
+            if (tags.length) removeTags(state, [tags[tags.length - 1]]);
         }
     }
 
@@ -663,8 +667,7 @@
             return;
         }
         if (act === 'untag') {
-            const t = btn.dataset.tag.toLowerCase();
-            await setTagsFor(s, (cur) => cur.filter((x) => x.toLowerCase() !== t));
+            await removeTags(s, [btn.dataset.tag]);
             root.querySelector('.tag-input')?.focus({ preventScroll: true });
             return;
         }
@@ -677,7 +680,7 @@
             const inp = root.querySelector('.tag-input');
             if (inp) inp.value = s.tagDraft = '';
             const add = btn.dataset.tag;
-            await setTagsFor(s, (cur) => [...cur, add]);
+            await addTags(s, [add]);
             root.querySelector('.tag-input')?.focus({ preventScroll: true });
             paintSuggest();
             return;
