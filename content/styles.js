@@ -72,7 +72,7 @@
     RP.BADGE_CSS = `
     ${TOKENS}
     /* position + z-index keep the badge above new Reddit's full-post click overlay */
-    :host { display: inline-flex; vertical-align: middle; margin: 0 4px; line-height: 1; position: relative; z-index: 2; }
+    :host { display: inline-flex; flex: none; vertical-align: middle; margin: 0 4px; line-height: 1; position: relative; z-index: 2; overflow-wrap: normal; word-break: normal; white-space: nowrap; }
     button { all: unset; }
     .main {
         all: unset;
@@ -290,7 +290,7 @@
         cursor: pointer; text-decoration: none;
     }
     .icon-btn:hover { background: var(--rp-surface-2); border-color: var(--rp-border); color: var(--rp-text); }
-    .icon-btn:focus-visible, .action:focus-visible, .copy-id:focus-visible, .chip:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: -2px; }
+    .icon-btn:focus-visible, .action:focus-visible, .copy-id:focus-visible, a.chip:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: -2px; }
 
     .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     /* One line, always: long labels ("Mod of r/SomeVeryLongName") end in "…" */
@@ -393,6 +393,33 @@
     .chip.here em { color: inherit; opacity: .8; }
     .chip span { overflow: hidden; text-overflow: ellipsis; }
     .chip em { font-style: normal; color: var(--rp-muted); font-variant-numeric: tabular-nums; }
+    /* Chips with a link and a button inside (Top communities). */
+    .chip a { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: inherit; text-decoration: none; }
+    .chip a:hover span { text-decoration: underline; }
+    .chip a:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: 2px; border-radius: 4px; }
+    .chip button {
+        appearance: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 0 -4px 0 -1px; padding: 0;
+        border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; opacity: .7;
+    }
+    .chip button:hover { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+    .chip button:focus-visible { outline: 2px solid currentColor; opacity: 1; }
+    .chip .flag-btn { color: var(--rp-muted); opacity: 0; }
+    .chip:hover .flag-btn, .chip:focus-within .flag-btn { opacity: .8; }
+    @media (hover: none) { .chip .flag-btn { opacity: .6; } }
+    .chip.flag { gap: 4px; padding-left: 7px; font-weight: 600; }
+    .chip.flag > svg { flex: none; }
+    .chip.flag.snark { color: var(--rp-filter); border-color: color-mix(in srgb, var(--rp-filter) 45%, transparent); background: var(--rp-filter-soft); }
+    .chip.flag.you { color: var(--rp-accent); border-color: var(--rp-accent-line); background: var(--rp-accent-soft); }
+    .chip.flag em { color: inherit; opacity: .8; }
+    .flag-input {
+        flex: 0 1 150px; min-width: 110px; height: 24px; margin: 0; padding: 0 8px; box-sizing: border-box;
+        border: 1px dashed var(--rp-border); border-radius: 7px; background: transparent; color: var(--rp-text);
+        font: 500 12px/1 var(--rp-font); outline: none;
+    }
+    .flag-input::placeholder { color: var(--rp-muted); }
+    .flag-input:hover { border-color: var(--rp-accent-line); }
+    .flag-input:focus { border-style: solid; border-color: var(--rp-accent); background: var(--rp-inset); }
+    .flag-input.bad { border-style: solid; border-color: var(--rp-danger); }
     .hint { color: var(--rp-muted); font-size: 12px; margin: 2px 0; }
 
     .copy-id {

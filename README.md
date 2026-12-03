@@ -70,13 +70,14 @@ Badges appear on posts and comments. You can turn either off, change the size, d
 
 ## Account cards
 
-Click a badge, or rest the pointer on it, to open the card.
+Click a badge, or rest the pointer on it, to open the card. On a profile page, the badge sits beside the name in the header.
 
 - Karma, followers, bio and profile labels such as Premium or NSFW
 - Communities they moderate
 - Recent activity, and how many threads you've seen them in
 - **Hide**, **Block**, **Copy** and **Save** (as an image)
 - Your own tags, which you type in under the name
+- **Top communities**, with communities you flag yourself. Flags stay even when the profile hides its activity, and the × removes one
 
 Cards show how old their data is and have an **Update** button for a fresh look.
 
@@ -116,6 +117,10 @@ See what Reddit-Posed has done for you and who you've come across. The page has 
 ## Your tags
 
 Add personal labels to any account from its card. They never expire and stay until you remove them. They live only in your browser profile, so **export a backup** from the Your Tags page now and then. Importing adds tags and never removes any.
+
+## Works with SnarkScan
+
+If you also use the SnarkScan userscript, the communities it labels next to a username are kept on that account's card under Top communities, with SnarkScan's counts. They stay after you turn SnarkScan off. Remove one with its × and later scans won't add it back. Reddit-Posed only reads the labels already on the page and never contacts SnarkScan. Long label rows give way to the name, the badge and the time instead of pushing them out. Turn this off under Settings → Display → Keep SnarkScan Communities.
 
 ## Your data
 

@@ -21,6 +21,7 @@
         hoverOpen: false, // open the card on hover, not just on click
         quickBlock: false, // one-click Block pill next to each badge
         showLastActive: false, // "Last active" row on cards (it ages with the cache)
+        snarkImport: true, // keep the SnarkScan userscript's community labels on cards (content/snark.js)
         threadCount: true, // "💬 3" on badges: comments by that account in this thread
         rememberSeen: true, // remember where you've come across each account (card: "Seen by you")
         dock: true, // the on-page filter dock (bottom-left)

@@ -76,7 +76,7 @@
         cardEl.addEventListener('pointerdown', () => state && (state.pinned = true));
         // Clicking a suggestion or a tag's × shouldn't pull focus out of the tag box.
         cardEl.addEventListener('mousedown', (e) => {
-            if (e.target.closest('.tag-suggest .ut, .mytags button')) e.preventDefault();
+            if (e.target.closest('.tag-suggest .ut, .mytags button, .chip button')) e.preventDefault();
         });
         cardEl.addEventListener('pointerenter', () => clearTimeout(hoverCloseTimer));
         cardEl.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && scheduleHoverClose());
@@ -141,16 +141,46 @@
         return `<p class="fresh${old ? ' old' : ''}">${esc(parts.join(' · '))}${old ? ' · <button class="link" data-act="update">Update</button>' : ''}</p>`;
     }
 
+    // Top communities: flagged ones first (yours, or found by the SnarkScan
+    // userscript; they stay when the profile hides its activity), then the
+    // ones in the last 100 posts and comments. × removes a flag; the small
+    // flag on a community from their activity adds one.
     function communitiesHtml(s) {
         const act = s.activity;
-        if (!act || act.status !== 'ok' || act.top.length < 2) return '';
-        const chips = act.top
-            .map(
-                (t) =>
-                    `<a class="chip" href="${esc(`${ORIGIN}/${t.name}/`)}" target="_blank" rel="noopener" title="${t.count} of the last ${act.total}"><span>${esc(t.name)}</span><em>${t.count}</em></a>`
-            )
+        const top = act?.status === 'ok' ? act.top : [];
+        const flags = RP.store.flagsOf(s.key);
+        const flagged = new Set(flags.map((f) => f.sub));
+        const counts = new Map(top.map((t) => [t.name.toLowerCase(), t.count]));
+        const flagChips = flags
+            .map((f) => {
+                const recent = counts.get(`r/${f.sub}`);
+                const when = f.at ? `, ${RP.relTime(f.at / 1000)}` : '';
+                const tip =
+                    f.src === 'snark'
+                        ? `SnarkScan: at least ${RP.fmtNum(f.n)} archived posts and comments in r/${f.name}${when}. Activity alone doesn’t show what someone believes.`
+                        : `Flagged by you${when}`;
+                const num = f.n != null ? `≥${RP.fmtCompact(f.n)}` : recent ? String(recent) : '';
+                return `<span class="chip flag ${f.src}" title="${esc(tip + (recent ? `\n${recent} of their last ${act.total} posts and comments` : ''))}">${icon('flag', 12)}<a href="${esc(`${ORIGIN}/r/${f.name}/`)}" target="_blank" rel="noopener"><span>r/${esc(f.name)}</span></a>${
+                    num ? `<em>${esc(num)}</em>` : ''
+                }<button type="button" data-act="unflag" data-sub="${esc(f.sub)}" title="Remove flag" aria-label="Remove flag r/${esc(f.name)}">${icon('x', 11)}</button></span>`;
+            })
             .join('');
-        return `<div class="section-title">Top communities</div><div class="chips">${chips}</div>`;
+        const actChips = (top.length >= 2 || flags.length ? top : [])
+            .filter((t) => !flagged.has(t.name.replace(/^r\//i, '').toLowerCase()))
+            .map((t) => {
+                const sub = /^r\//i.test(t.name) ? t.name.slice(2) : '';
+                return `<span class="chip"><a href="${esc(`${ORIGIN}/${t.name}/`)}" target="_blank" rel="noopener" title="${t.count} of the last ${act.total}"><span>${esc(t.name)}</span><em>${t.count}</em></a>${
+                    sub ? `<button type="button" class="flag-btn" data-act="flag" data-sub="${esc(sub)}" title="Flag ${esc(t.name)}" aria-label="Flag ${esc(t.name)}">${icon('flag', 11)}</button>` : ''
+                }</span>`;
+            })
+            .join('');
+        const hiddenNote =
+            act && act.status !== 'ok' && !flags.length && s.about?.status === 'ok'
+                ? `<p class="hint">${act.status === 'empty' ? 'No public activity.' : 'Their activity is hidden.'} You can still flag communities you know they’re in.</p>`
+                : '';
+        return `<div class="section-title">Top communities</div>${hiddenNote}<div class="chips">${flagChips}${actChips}<input class="flag-input" type="text" maxlength="24" placeholder="+ Flag a community" aria-label="Flag a community for u/${esc(
+            s.name
+        )}. Enter or comma to add." autocomplete="off" spellcheck="false"></div>`;
     }
 
     function moderatesHtml(s) {
@@ -241,8 +271,28 @@
         paintSuggest();
     }
 
+    // The "+ Flag a community" box: Enter or comma adds, Backspace on empty does nothing.
+    function commitFlags(inp, keepLast = false) {
+        const s = state;
+        const parts = inp.value.split(/[,\s]+/);
+        const rest = keepLast ? parts.pop() : '';
+        const subs = parts.map(RP.cleanSub).filter(Boolean);
+        const bad = parts.some((p) => p.trim() && !RP.cleanSub(p));
+        inp.value = rest;
+        s.flagDraft = rest;
+        inp.classList.toggle('bad', bad);
+        for (const sub of subs) RP.store.flagSub(s.about?.name || s.name, sub);
+    }
+
     function onTagKey(e) {
         const inp = e.target;
+        if (inp.classList?.contains('flag-input')) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitFlags(inp);
+            }
+            return;
+        }
         if (!inp.classList?.contains('tag-input')) return;
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -255,6 +305,12 @@
 
     function onTagInput(e) {
         const inp = e.target;
+        if (inp.classList?.contains('flag-input')) {
+            state.flagDraft = inp.value;
+            inp.classList.remove('bad');
+            if (/[,\s]/.test(inp.value)) commitFlags(inp, true);
+            return;
+        }
         if (!inp.classList?.contains('tag-input')) return;
         state.tagDraft = inp.value;
         if (inp.value.includes(',')) commitDraft(inp, true);
@@ -302,6 +358,7 @@
             ${row('Created', a.created ? `${esc(RP.fmtDate(a.created))} <span class="dim">· ${esc(RP.ageShort(a.created))}</span>` : '<span class="dim">Unknown</span>')}
             ${seenRow(s)}
             ${seen.length ? `<div class="section-title">Seen by Reddit-Posed</div>${seen.join('')}<p class="hint">Gives a window for when the suspension happened.</p>` : ''}
+            ${communitiesHtml(s)}
             <div class="divider"></div>
             ${row('User ID', a.id ? `<button class="copy-id" data-act="copy-id" title="Copy user ID">${esc(a.id)}${icon('copy', 13)}</button>` : '<span class="dim">—</span>')}
             ${freshnessHtml(s)}`;
@@ -429,16 +486,20 @@
               ? suspendedBody(s)
               : !a && !s.aboutError
               ? `<div class="box">${row('Most active in', sk(110))}${RP.store.settings.showLastActive ? row('Last active', sk(60)) : ''}${row('Account age', sk(80))}</div>
-               <div class="stats">${`<div class="stat"><b>${sk(44)}</b><span>&nbsp;</span></div>`.repeat(4)}</div>`
-              : '';
+               <div class="stats">${`<div class="stat"><b>${sk(44)}</b><span>&nbsp;</span></div>`.repeat(4)}</div>${communitiesHtml(s)}`
+              : communitiesHtml(s); // deleted, or Reddit didn't answer: flags still show
 
         const blockLabel = a?.blocked ? 'Blocked' : s.blocking ? 'Blocking…' : 'Block';
         const canExport = ok || (suspended && !!a.created);
 
-        // Re-renders replace the markup: keep the tag being typed and the scroll position.
+        // Re-renders replace the markup: keep what's being typed (tag or flag) and the scroll position.
         const oldInput = root.querySelector('.tag-input');
-        const typing = oldInput && root.activeElement === oldInput ? { start: oldInput.selectionStart, end: oldInput.selectionEnd } : null;
+        const oldFlag = root.querySelector('.flag-input');
+        const focused = root.activeElement;
+        const typingIn = !focused ? '' : focused === oldInput ? '.tag-input' : focused === oldFlag ? '.flag-input' : '';
+        const typing = typingIn ? { start: focused.selectionStart, end: focused.selectionEnd } : null;
         if (oldInput) s.tagDraft = oldInput.value;
+        if (oldFlag) s.flagDraft = oldFlag.value;
         const scrollTop = cardEl.querySelector('.scroll')?.scrollTop || 0;
 
         cardEl.setAttribute('aria-label', `Account card for u/${name}`);
@@ -505,12 +566,13 @@
         });
         cardEl.querySelector('.scroll').scrollTop = scrollTop;
         const input = cardEl.querySelector('.tag-input');
-        if (input) {
-            input.value = s.tagDraft || '';
-            if (typing && !input.disabled) {
-                input.focus({ preventScroll: true });
-                input.setSelectionRange(typing.start, typing.end);
-            }
+        if (input) input.value = s.tagDraft || '';
+        const flagInput = cardEl.querySelector('.flag-input');
+        if (flagInput) flagInput.value = s.flagDraft || '';
+        const refocus = typingIn && cardEl.querySelector(typingIn);
+        if (refocus && typing && !refocus.disabled) {
+            refocus.focus({ preventScroll: true });
+            refocus.setSelectionRange(typing.start, typing.end);
         }
         paintSuggest();
         schedulePosition();
@@ -604,6 +666,11 @@
             const t = btn.dataset.tag.toLowerCase();
             await setTagsFor(s, (cur) => cur.filter((x) => x.toLowerCase() !== t));
             root.querySelector('.tag-input')?.focus({ preventScroll: true });
+            return;
+        }
+        if (act === 'flag' || act === 'unflag') {
+            const who = s.about?.name || s.name;
+            await (act === 'flag' ? RP.store.flagSub(who, btn.dataset.sub) : RP.store.unflagSub(who, btn.dataset.sub));
             return;
         }
         if (act === 'add-tag') {
@@ -849,7 +916,8 @@
             theme: RP.theme(),
             viaHover: hover,
             pinned: !hover,
-            tagDraft: ''
+            tagDraft: '',
+            flagDraft: ''
         };
         host.setAttribute('data-theme', state.theme);
         render();
@@ -901,6 +969,10 @@
                 paintSuggest();
                 return;
             }
+            if (t?.classList?.contains('flag-input') && t.value) {
+                t.value = state.flagDraft = '';
+                return;
+            }
             close(true);
         },
         true
@@ -909,7 +981,7 @@
     window.addEventListener('resize', () => state && schedulePosition(), { passive: true });
 
     RP.store.onChange((what) => {
-        if (state && (what === 'hidden' || what === 'settings' || what === 'tags')) render();
+        if (state && (what === 'hidden' || what === 'settings' || what === 'tags' || what === 'flags')) render();
     });
 
     RP.card = {

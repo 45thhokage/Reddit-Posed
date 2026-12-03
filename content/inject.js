@@ -482,6 +482,41 @@
         }
     }
 
+    // ---------- profile pages: a badge for the profile's owner ----------
+    // Their comments on their own profile carry no author link, so without
+    // this a profile can have no badge at all, and so no card to tag them from.
+
+    let profileBadge = null;
+
+    function scanProfile() {
+        const m = location.pathname.match(/^\/(?:u|user)\/([^/?#]+)/i);
+        const name = m ? decodeURIComponent(m[1]) : '';
+        if (!m || !RP.isRealUser(name) || !RP.store.on || !settings().badges) {
+            if (profileBadge?.isConnected) profileBadge.remove();
+            profileBadge = null;
+            return;
+        }
+        const key = RP.key(name);
+        if (profileBadge?.isConnected && profileBadge.dataset.rpUser === key) return;
+        profileBadge?.remove();
+        profileBadge = null;
+        // New Reddit: the display name in the header. Old Reddit: the sidebar title.
+        const heading = isOld
+            ? document.querySelector('.side .titlebox h1')
+            : document.querySelector('h1[data-testid="profile-display-name"]') || document.querySelector('[data-testid="profile-main"] h1');
+        if (!heading) return;
+        const badge = createBadge(name);
+        badge.dataset.rpKind = 'profile';
+        badge.dataset.rpSub = '';
+        badge.classList.add('rp-profile-badge');
+        heading.insertAdjacentElement('afterend', badge);
+        paintBadge(badge);
+        profileBadge = badge;
+        if (!RP.api.peek(key)) {
+            RP.api.cached(key).then((hit) => hit && paintAll(key));
+        }
+    }
+
     // ---------- old Reddit ----------
 
     function scanOld() {
@@ -531,8 +566,14 @@
                 scanNewPosts();
                 scanNewComments();
             }
+            scanProfile();
         } catch (err) {
             console.error('[Reddit-Posed] scan failed', err);
+        }
+        try {
+            RP.snark.scan();
+        } catch (err) {
+            console.error('[Reddit-Posed] SnarkScan labels', err);
         }
         RP.thread.schedule();
     }
@@ -561,6 +602,7 @@
         }
         badges.clear();
         visible.clear();
+        profileBadge = null;
     }
 
     function applySettings() {

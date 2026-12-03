@@ -179,6 +179,10 @@
                         <div class="info"><span class="label">Show Last Active</span><span class="hint">When the account last posted or commented. It comes from the cache, so it can be weeks old: hover it to see when it was checked, and use the card’s Update button (↻) for a fresh look.</span></div>
                         <label class="toggle"><input type="checkbox" data-setting="showLastActive" aria-label="Show last active"><span class="slider"></span></label>
                     </div>
+                    <div class="row">
+                        <div class="info"><span class="label">Keep SnarkScan Communities</span><span class="hint">If you use the SnarkScan userscript, the communities it labels next to a username are added to that account’s card under Top communities, even when the profile hides its activity. Remove one with its ×. Reddit-Posed only reads the labels already on the page.</span></div>
+                        <label class="toggle"><input type="checkbox" data-setting="snarkImport" aria-label="Keep SnarkScan communities"><span class="slider"></span></label>
+                    </div>
                 </div>
                 <h3 class="subtitle">On the page</h3>
                 <div class="group indent">
@@ -292,7 +296,7 @@
                         </select>
                     </div>
                 </div>
-                <p class="section-hint">Export Data includes all settings, filter profiles, Always Show lists, hidden accounts, your tags, your theme, the shared-cache on/off preference and the local account cache. Statistics and your invite code are not included. Importing replaces settings and filters, adds tags and hidden accounts to the ones you have, and leaves anything missing from older backups as it is.</p>
+                <p class="section-hint">Export Data includes all settings, filter profiles, Always Show lists, hidden accounts, your tags, flagged communities, your theme, the shared-cache on/off preference and the local account cache. Statistics and your invite code are not included. Importing replaces settings and filters, adds tags and hidden accounts to the ones you have, and leaves anything missing from older backups as it is.</p>
                 <div class="btn-group">
                     <button type="button" class="btn" id="clearCache">Clear Cache</button>
                     <button type="button" class="btn" id="exportData"><span data-icon="download"></span>Export Data</button>

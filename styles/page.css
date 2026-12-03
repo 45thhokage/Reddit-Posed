@@ -2,6 +2,28 @@
 
 html[data-rp-badges="off"] .rp-badge-host { display: none !important; }
 
+/* The badge keeps its full width on a crowded author line. */
+.rp-badge-host { flex: none !important; min-width: max-content !important; }
+
+/* SnarkScan userscript labels (content/snark.js): on a comment or post line
+   they give way first, so they can't push the name or the badge out of view.
+   A fade shows where they were cut; the card lists them all. */
+.snark-scan-badge.rcal-labels:not(.rcal-profile-labels) {
+    flex: 0 100 auto !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow: hidden !important;
+}
+/* In a comment's header they get only the room that's left over, so the
+   name, badge and time keep their full width. */
+[slot="commentMeta"] > .snark-scan-badge.rcal-labels {
+    flex: 1 1 0% !important;
+}
+.snark-scan-badge.rcal-labels[data-rp-clip]:not(.rcal-profile-labels) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+}
+
 /* Hidden accounts (Hide on the card) and posts a blocking filter hid:
    gone from feeds. Filtered posts leave a slim "Show" bar (.rp-filter-bar)
    unless Behavior says to remove them completely. */

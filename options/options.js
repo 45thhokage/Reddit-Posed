@@ -1426,6 +1426,7 @@ $('exportData').addEventListener('click', async () => {
         blocking: RP_DEFAULTS.normalizeBlocking(all.rpBlocking),
         hidden: all.rpHidden || {},
         tags: all.rpTags || {},
+        flags: all.rpFlags || {},
         uiTheme: all[UI_THEME_KEY] || 'dark',
         cloudEnabled: all.rpCloud ? all.rpCloud.enabled !== false : null,
         cache
@@ -1491,6 +1492,11 @@ $('importFile').addEventListener('change', async (e) => {
             out.rpTags = r.merged;
             done.push(`${plural(r.added, 'tag')} for ${plural(r.accounts, 'account')}`);
         }
+        if (isObj(data.flags)) {
+            const r = mergeFlags(cur.rpFlags, data.flags);
+            out.rpFlags = r.merged;
+            if (r.added) done.push(`${r.added.toLocaleString()} flagged ${r.added === 1 ? 'community' : 'communities'}`);
+        }
         if (['dark', 'light', 'system'].includes(data.uiTheme)) {
             out[UI_THEME_KEY] = data.uiTheme;
             applyTheme(data.uiTheme);
@@ -1517,6 +1523,33 @@ $('importFile').addEventListener('change', async (e) => {
         dataStatus(err instanceof SyntaxError ? 'That file isn’t valid JSON.' : err.message, false);
     }
 });
+
+/**
+ * Flagged communities (card → Top communities): adds the backup's to yours.
+ * Never removes one, and skips communities you removed since.
+ */
+function mergeFlags(current, incoming) {
+    const merged = { ...(current || {}) };
+    let added = 0;
+    for (const [rawKey, v] of Object.entries(incoming || {})) {
+        const k = String(rawKey).toLowerCase();
+        if (!/^[a-z0-9_-]{1,32}$/.test(k) || ['__proto__', 'constructor', 'prototype'].includes(k) || !v || typeof v.subs !== 'object') continue;
+        const have = Object.hasOwn(merged, k) ? merged[k] : null;
+        const subs = { ...(have?.subs || {}) };
+        const dismissed = Array.isArray(have?.dismissed) ? [...have.dismissed] : [];
+        for (const [sk, x] of Object.entries(v.subs || {})) {
+            const sub = String(sk).toLowerCase();
+            if (!/^[a-z0-9_]{2,21}$/.test(sub) || Object.hasOwn(subs, sub) || dismissed.includes(sub) || !x || typeof x !== 'object') continue;
+            const name = /^[A-Za-z0-9_]{2,21}$/.test(String(x.name || '')) ? x.name : sub;
+            subs[sub] = { name, n: Number.isSafeInteger(x.n) && x.n > 0 ? x.n : null, src: x.src === 'snark' ? 'snark' : 'you', at: Number(x.at) || Date.now() };
+            added++;
+        }
+        if (!Object.keys(subs).length) continue;
+        const name = /^[\w-]{1,32}$/.test(String(have?.name || v.name || '')) ? have?.name || v.name : k;
+        merged[k] = { name, subs, dismissed, at: have?.at || Number(v.at) || Date.now() };
+    }
+    return { merged, added };
+}
 
 // =====================================================================
 // Tags
