@@ -142,6 +142,21 @@
         return plural(days, 'day');
     };
 
+    // Flagged communities filter: the colour of the badge's flag and the
+    // highlight when it matches. Mid tones that read on light and dark Reddit.
+    const FLAG_COLORS = {
+        amber: { label: 'Amber', hex: '#c3a06c' },
+        red: { label: 'Red', hex: '#e5484d' },
+        orange: { label: 'Orange', hex: '#ef7d32' },
+        yellow: { label: 'Yellow', hex: '#d9b310' },
+        green: { label: 'Green', hex: '#3fa55d' },
+        teal: { label: 'Teal', hex: '#22a699' },
+        blue: { label: 'Blue', hex: '#3d8ee0' },
+        purple: { label: 'Purple', hex: '#9466e0' },
+        pink: { label: 'Pink', hex: '#e0509f' }
+    };
+    const flagColor = (key) => (Object.hasOwn(FLAG_COLORS, key) ? FLAG_COLORS[key] : FLAG_COLORS.amber).hex;
+
     const POST_KINDS = {
         image: 'Images',
         gallery: 'Galleries',
@@ -302,5 +317,5 @@
     }
 
     g.RP_DEFAULTS = { SETTINGS, BEHAVIOR, CACHE, SIGNALS, ACCENTS, defaultBlocking, normalizeBlocking, profileFor, newId };
-    g.RP_FILTERS = { TYPES, POST_KINDS, LABELS, KARMA, ageText };
+    g.RP_FILTERS = { TYPES, POST_KINDS, LABELS, KARMA, FLAG_COLORS, flagColor, ageText };
 })();

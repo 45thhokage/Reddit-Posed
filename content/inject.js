@@ -132,15 +132,20 @@
         k.textContent = st.badgeKarma && Number.isFinite(karma) ? RP.fmtCompact(karma) : '';
         if (k.textContent) title += `\n${RP.fmtNum(karma)} karma`;
 
+        // Flagged communities, painted first: a matching Flagged communities
+        // filter colours the flag, and then the shield isn't needed.
+        const flags = st.badgeFlags === false ? [] : RP.store.flagsOf(key);
+        const flagColor = flags.length ? host.__rpFlagColor || '' : '';
+
         // A filter matched (highlight mode, or a hidden post you chose to show).
         const flt = btn.querySelector('.flt');
         const match = host.__rpMatch || '';
-        const showMatch = !!match && RP.store.blocking.behavior.markBadges !== false;
+        const showMatch = !!match && RP.store.blocking.behavior.markBadges !== false && !(host.__rpMatchByFlag && flagColor);
         if (flt.dataset.on !== String(showMatch)) {
             flt.dataset.on = String(showMatch);
             flt.innerHTML = showMatch ? RP.icon('shield', 11) : '';
         }
-        if (showMatch) title += `\nMatches your filter: ${match}`;
+        if (match) title += `\nMatches your filter: ${match}`;
 
         // Personal tags: first three, then "+n".
         const tags = st.badgeTags === false ? [] : RP.store.tagsOf(key);
@@ -153,8 +158,12 @@
         if (tags.length) title += `\nYour tags: ${tags.join(', ')}`;
 
         // Flagged communities (card → Top communities): a flag and how many.
-        const flags = st.badgeFlags === false ? [] : RP.store.flagsOf(key);
         const fl = btn.querySelector('.fl');
+        if ((fl.dataset.color || '') !== flagColor) {
+            fl.dataset.color = flagColor;
+            fl.style.color = flagColor;
+            fl.toggleAttribute('data-colored', !!flagColor);
+        }
         const flagSig = flags.map((f) => f.sub).join('|');
         if (fl.dataset.sig !== flagSig) {
             fl.dataset.sig = flagSig;

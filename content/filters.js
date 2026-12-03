@@ -367,16 +367,25 @@
                 return (infoCache ||= kind === 'post' ? postInfo(el) : commentInfo(el));
             }
         };
+        // The first rule that matches decides; a Flagged communities rule
+        // that matches as well colours the badge's flag (and the highlight).
+        let hit = null;
+        let flag = null;
         for (const r of prof.rules) {
             if (r.f.scope === 'posts' && kind !== 'post') continue;
             if (r.f.scope === 'comments' && kind !== 'comment') continue;
+            if (hit && r.f.type !== 'flagged') continue;
             try {
-                if (r.test(ctx)) return { mode: prof.mode, rule: r, profile: prof };
+                if (r.test(ctx)) {
+                    hit ||= r;
+                    if (r.f.type === 'flagged') flag = r;
+                }
             } catch (err) {
                 RP.log('filter failed', r.f, err);
             }
+            if (hit && flag) break;
         }
-        return null;
+        return hit ? { mode: prof.mode, rule: hit, flag, profile: prof } : null;
     }
 
     // ---------- applying ----------
@@ -452,6 +461,10 @@
         else removeBar(el);
         if (state) el.setAttribute('data-rp-filtered', state);
         else el.removeAttribute('data-rp-filtered');
+        // A Flagged communities filter's colour: on the highlight it caused, and the badge's flag.
+        const flagColor = res?.flag ? globalThis.RP_FILTERS.flagColor(res.flag.f.color) : '';
+        if (res?.rule.f.type === 'flagged') el.style.setProperty('--rp-hl', flagColor);
+        else el.style.removeProperty('--rp-hl');
 
         // Count each post or comment once.
         if (res && !el.__rpCounted) {
@@ -462,8 +475,11 @@
             RP.stat(`hit:${res.rule.f.type}`);
             RP.log(`${res.mode} ${kind} by u/${el.dataset.rpName}:`, reason);
         }
-        if (badge && badge.__rpMatch !== reason) {
+        const byFlag = res?.rule.f.type === 'flagged';
+        if (badge && (badge.__rpMatch !== reason || badge.__rpFlagColor !== flagColor || badge.__rpMatchByFlag !== byFlag)) {
             badge.__rpMatch = reason;
+            badge.__rpFlagColor = flagColor;
+            badge.__rpMatchByFlag = byFlag;
             RP.inject?.paint(badge);
         }
         changed();

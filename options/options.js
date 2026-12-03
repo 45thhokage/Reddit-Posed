@@ -2,7 +2,7 @@
 /* global $, send, getSettings, renderUpdate, plural, applyTheme, UI_THEME_KEY, RP, RP_DEFAULTS, RP_FILTERS */
 
 const VERSION = chrome.runtime.getManifest().version;
-const { TYPES, POST_KINDS, LABELS, KARMA, ageText } = RP_FILTERS;
+const { TYPES, POST_KINDS, LABELS, KARMA, FLAG_COLORS, ageText } = RP_FILTERS;
 const CACHE_PREFIXES = ['c:', 'a:', 'm:', 'h:', 's:'];
 
 // ---------- small helpers ----------
@@ -774,6 +774,42 @@ function renderEditor() {
                     el('div', { className: 'checks' }, any)
                 )
             );
+            // The colour the badge's flag turns (and the highlight) when this filter matches.
+            if (!Object.hasOwn(FLAG_COLORS, draft.color)) draft.color = 'amber';
+            const preview = el('span', { className: 'flag-preview' });
+            const paintPreview = () => {
+                preview.style.setProperty('--sw', FLAG_COLORS[draft.color].hex);
+                preview.innerHTML = `${svg('flag', 12)}<span>3</span>`;
+            };
+            const swatches = el(
+                'div',
+                { className: 'flag-swatches', role: 'radiogroup', 'aria-label': 'Flag colour' },
+                ...Object.entries(FLAG_COLORS).map(([k, c]) => {
+                    const b = el('button', {
+                        type: 'button',
+                        className: 'flag-swatch',
+                        role: 'radio',
+                        title: c.label,
+                        'aria-label': c.label,
+                        'aria-checked': String(draft.color === k),
+                        style: `--sw:${c.hex}`,
+                        onclick: () => {
+                            draft.color = k;
+                            for (const o of swatches.children) o.setAttribute('aria-checked', String(o === b));
+                            paintPreview();
+                        }
+                    });
+                    return b;
+                })
+            );
+            paintPreview();
+            fields.push(
+                field(
+                    'Flag colour',
+                    'When this filter matches, the flag on the badge turns this colour instead of showing the filter shield. In Highlight mode, the highlight uses it too.',
+                    el('div', { className: 'inline' }, swatches, preview)
+                )
+            );
             collect = () => {
                 if (draft.any) {
                     draft.subs = [];
@@ -917,10 +953,13 @@ function renderSaved() {
                 { className: 'saved' },
                 ...p.filters.map((f) => {
                     const t = TYPES[f.type];
+                    const ico = icon(t.icon, 20);
+                    // A Flagged communities filter shows its flag colour.
+                    if (f.type === 'flagged') ico.style.color = RP_FILTERS.flagColor(f.color);
                     return el(
                         'li',
                         { className: f.enabled === false ? 'off' : '' },
-                        icon(t.icon, 20),
+                        ico,
                         el('div', { className: 'sv-text' }, el('b', {}, t.title, el('span', { className: 'chip' }, SCOPE_TEXT[f.scope] || SCOPE_TEXT.both)), el('small', {}, t.describe(f))),
                         toggle(f.enabled !== false, `Turn the ${t.title} filter on or off`, async (on) => {
                             f.enabled = on;

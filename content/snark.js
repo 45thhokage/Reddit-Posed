@@ -71,6 +71,8 @@
         box.scrollLeft = Math.max(0, Math.min(max, box.scrollLeft + step));
         e.preventDefault();
     }
+    // Every SnarkScan label row: beside usernames, and the wider one on profile pages.
+    const ANY_BOX = '.snark-scan-badge.rcal-labels';
     const wired = new WeakSet();
     function wire(box) {
         if (wired.has(box)) return;
@@ -78,6 +80,29 @@
         box.addEventListener('wheel', onWheel, { passive: false });
         box.addEventListener('scroll', () => markClip(box), { passive: true });
     }
+    // Rows are wired the moment SnarkScan adds them, and again the moment the
+    // pointer enters one, so the wheel works straight away instead of after
+    // the next page scan.
+    new MutationObserver((records) => {
+        for (const rec of records) {
+            for (const node of rec.addedNodes) {
+                if (node.nodeType !== 1) continue;
+                if (node.matches(ANY_BOX)) wire(node);
+                else if (node.firstElementChild) for (const box of node.querySelectorAll(ANY_BOX)) wire(box);
+            }
+        }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener(
+        'mouseover',
+        (e) => {
+            const box = e.target instanceof Element ? e.target.closest(ANY_BOX) : null;
+            if (box && !wired.has(box)) {
+                wire(box);
+                markClip(box);
+            }
+        },
+        { passive: true, capture: true }
+    );
 
     function scan() {
         const boxes = document.querySelectorAll('.snark-scan-badge[data-snark-user]');
@@ -85,10 +110,8 @@
         const importing = RP.store.on && RP.store.settings.snarkImport !== false;
         const found = [];
         for (const box of boxes) {
-            if (box.matches(LINE_BOX)) {
-                wire(box);
-                markClip(box);
-            }
+            if (box.matches(ANY_BOX)) wire(box);
+            if (box.matches(LINE_BOX)) markClip(box);
             if (!importing) continue;
             const sig = box.dataset.signature || box.textContent;
             if (read.get(box) === sig) continue;

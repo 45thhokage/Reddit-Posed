@@ -53,24 +53,31 @@ article:has(> :is(shreddit-post, shreddit-ad-post)[data-rp-filtered="hide"]) + h
 }
 
 /* Comments: hide only the comment's own text, so replies from other people stay
-   readable. The badge shows "hidden"; a filtered comment shows the slim bar. */
+   readable. The badge shows "hidden"; a filtered comment shows the slim bar.
+   Reddit has two comment layouts: the text right inside shreddit-comment, or
+   inside details > div > div (a reply's text sits deeper, so it isn't matched). */
 shreddit-comment[data-rp-hidden] > [slot="comment"],
+shreddit-comment[data-rp-hidden] > details > * > * > [slot="comment"],
 .thing.comment[data-rp-hidden] > .entry .usertext-body,
 shreddit-comment[data-rp-filtered="hide"] > [slot="comment"]:not(.rp-filter-bar),
+shreddit-comment[data-rp-filtered="hide"] > details > * > * > [slot="comment"]:not(.rp-filter-bar),
 .thing.comment[data-rp-filtered="hide"] > .entry > form.usertext,
 .thing.comment[data-rp-filtered="hide"] > .entry .usertext-body {
     display: none !important;
 }
 
-/* Highlight mode: a quiet amber rail and tint (X-Posed's filter colour). */
+/* Highlight mode: a quiet amber rail and tint (X-Posed's filter colour), or
+   the colour picked for a Flagged communities filter (--rp-hl, filters.js). */
 :is(shreddit-post, shreddit-ad-post)[data-rp-filtered="highlight"],
 shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
+shreddit-comment[data-rp-filtered="highlight"] > details > * > * > [slot="comment"],
 .thing[data-rp-filtered="highlight"] > .entry {
-    box-shadow: inset 3px 0 0 #c3a06c !important;
-    background-color: rgba(195, 160, 108, .07) !important;
+    box-shadow: inset 3px 0 0 var(--rp-hl, #c3a06c) !important;
+    background-color: color-mix(in srgb, var(--rp-hl, #c3a06c) 8%, transparent) !important;
     border-radius: 6px;
 }
 shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
+shreddit-comment[data-rp-filtered="highlight"] > details > * > * > [slot="comment"],
 .thing[data-rp-filtered="highlight"] > .entry {
     padding-left: 10px !important;
 }
@@ -78,6 +85,8 @@ shreddit-comment[data-rp-filtered="highlight"] > [slot="comment"],
 /* Jumping to a comment (the comment count on badges): a brief tint. */
 shreddit-comment[data-rp-flash] > [slot="commentMeta"],
 shreddit-comment[data-rp-flash] > [slot="comment"],
+shreddit-comment[data-rp-flash] > details > summary > [slot="commentMeta"],
+shreddit-comment[data-rp-flash] > details > * > * > [slot="comment"],
 .thing[data-rp-flash] > .entry {
     background-color: rgba(145, 210, 194, .16) !important;
     border-radius: 6px;

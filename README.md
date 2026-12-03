@@ -104,7 +104,7 @@ Hide or highlight posts and comments by what they are, not just who wrote them. 
 | Domains and URLs | Link posts to a site or an exact URL |
 | Post flair | Words in a post's flair |
 | Your tags | Accounts you tagged, like "bot" or "troll" |
-| Flagged communities | Accounts flagged in communities you pick, or in any community |
+| Flagged communities | Accounts flagged in communities you pick, or in any community. Pick a colour and matching accounts get a flag in that colour instead of the filter shield; in highlight mode the highlight takes the colour too |
 | Activity patterns | Revived old accounts, hidden activity, old accounts with little karma |
 | Post types | Images, videos, links, polls, NSFW, spoilers, ads |
 
